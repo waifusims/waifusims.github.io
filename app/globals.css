@@ -3,19 +3,46 @@
 @tailwind utilities;
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #185F51;
+  --foreground: #E7FDBD;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html,
+body {
+  min-height: 100%;
 }
 
 body {
+  margin: 0;
   color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--background);
+  font-family: "Trebuchet MS", sans-serif;
+}
+
+/* UNI2 pages run their own theme: near-black night background, system font
+   stack, crimson accent. Scoped so the EOV sim above keeps its palette. */
+.uni2-root {
+  min-height: 100vh;
+  background-color: #0a0b12;
+  color: #ffffff;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* The body's EOV green propagates to the page canvas, which peeks through
+   when overscrolling at the top/bottom edge. Darken the canvas on UNI2
+   pages only — EOV pages keep the propagated green. */
+html:has(.uni2-root),
+body:has(.uni2-root) {
+  background-color: #0a0b12;
+}
+
+/* Themed search fields: drop the browser's default clear button and
+   decoration (the UNI2 search renders its own). */
+input[type="search"]::-webkit-search-cancel-button,
+input[type="search"]::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
 }

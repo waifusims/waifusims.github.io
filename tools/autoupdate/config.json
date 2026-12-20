@@ -1,0 +1,136 @@
+{
+  "version": 1,
+  "paths": {
+    "data_dir": "..",
+    "uni2lb": "../uni2lb",
+    "transform_script": "../build_ir_json.py",
+    "personas_script": "../fetch_personas.py",
+    "site_repo": "/Users/stapler/dev/web/waifusims.github.io",
+    "site_data_dir": "src/data/uni2/",
+    "state_dir": "state",
+    "logs_dir": "logs"
+  },
+  "approved_boards": [
+    {
+      "prefix": "board",
+      "from": 0,
+      "to": 27,
+      "refresh": true
+    },
+    {
+      "prefix": "board",
+      "from": 480,
+      "to": 538,
+      "refresh": true
+    },
+    {
+      "prefix": "board",
+      "from": 1000,
+      "to": 1000,
+      "refresh": true
+    },
+    {
+      "name": "data_slot_01",
+      "refresh": false
+    },
+    {
+      "name": "data_slot_02",
+      "refresh": false
+    }
+  ],
+  "tracked_steamids": [
+    "76561197995420930"
+  ],
+  "adopt": {
+    "dumps": [
+      "harvest_ir.txt",
+      "rip_boards_000_026.txt",
+      "rip_board027.txt",
+      "rip_board027_refresh.txt",
+      "zohar_probe.txt",
+      "profile_boards_480_502.txt",
+      "data_slot_01.txt",
+      "data_slot_02.txt",
+      "refresh_dumps/*.txt"
+    ]
+  },
+  "merge": {
+    "families": [
+      {
+        "output": "harvest_ir.txt",
+        "from": 510,
+        "to": 538
+      },
+      {
+        "output": "rip_boards_000_026.txt",
+        "from": 0,
+        "to": 26
+      },
+      {
+        "output": "rip_board027_refresh.txt",
+        "from": 27,
+        "to": 27
+      },
+      {
+        "output": "zohar_probe.txt",
+        "from": 1000,
+        "to": 1000
+      },
+      {
+        "output": "profile_boards_480_502.txt",
+        "from": 480,
+        "to": 509
+      }
+    ]
+  },
+  "crawl": {
+    "chunk_rows": 5000,
+    "max_rows_per_run": 60000,
+    "max_steam_calls_per_run": 60,
+    "min_seconds_between_calls": 2.0,
+    "probe_timeout_seconds": 600,
+    "dump_template": "refresh_dumps/{board}.txt",
+    "personas": {
+      "enabled": true,
+      "max_batches_per_run": 20
+    },
+    "ugc": {
+      "enabled": false,
+      "boards": [
+        "data_slot_01"
+      ],
+      "retry_after_days": 7,
+      "timeout_seconds": 300
+    }
+  },
+  "validate": {
+    "input_globs": [
+      "harvest_ir.txt",
+      "names_*_ids_*.json",
+      "rip_*.txt",
+      "zohar_probe.txt",
+      "profile_boards_480_502.txt",
+      "data_slot_01.txt",
+      "sweep_0_300.txt",
+      "playerbase.json"
+    ],
+    "max_missing_personas": 25,
+    "max_data_age_days": 30,
+    "max_playerbase_drop_pct": 10,
+    "min_ir_data_bytes": 1000000
+  },
+  "publish": {
+    "enabled": false,
+    "remote": "origin",
+    "branch": "live",
+    "run_eslint": true,
+    "run_build": true,
+    "commit": true,
+    "push": true,
+    "require_clean_worktree": true,
+    "commit_prefix": "data(uni2): refresh"
+  },
+  "logs": {
+    "keep": 20
+  }
+}

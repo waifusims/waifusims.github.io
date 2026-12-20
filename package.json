@@ -4,14 +4,17 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "next build && node scripts/gen-paths.mjs",
     "start": "next start",
     "lint": "next lint"
   },
   "dependencies": {
+    "@floating-ui/react": "^0.27.20",
+    "@tanstack/react-query": "^5.108.9",
     "next": "15.1.7",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "recharts": "^3.11.3"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",

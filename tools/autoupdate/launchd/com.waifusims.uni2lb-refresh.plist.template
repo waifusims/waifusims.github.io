@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Template for com.waifusims.uni2lb-refresh.plist
+  Fill in the four placeholders, copy to ~/Library/LaunchAgents/ and bootstrap:
+
+    sed -e "s|__REFRESH_SH__|$PWD/autoupdate/refresh.sh|g" \
+        -e "s|__CONFIG__|$PWD/autoupdate/config.json|g" \
+        -e "s|__AUTOUPDATE_DIR__|$PWD/autoupdate|g" \
+        -e "s|__LOGS_DIR__|$PWD/autoupdate/logs|g" \
+        autoupdate/launchd/com.waifusims.uni2lb-refresh.plist.template \
+        > ~/Library/LaunchAgents/com.waifusims.uni2lb-refresh.plist
+    launchctl bootstrap gui/$UID ~/Library/LaunchAgents/com.waifusims.uni2lb-refresh.plist
+
+  Requirements: the Mac must be awake and the user logged in with the Steam
+  client running and logged in (uni2lb relays through it). launchd runs this
+  as a LaunchAgent in the GUI session, so it inherits that session's network
+  and Steam availability. If Steam is not logged in, the crawl fails with a
+  clear FAIL line and launchd retries at the next interval.
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.waifusims.uni2lb-refresh</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>__REFRESH_SH__</string>
+    <string>--config</string>
+    <string>__CONFIG__</string>
+  </array>
+
+  <key>WorkingDirectory</key>
+  <string>__AUTOUPDATE_DIR__</string>
+
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin</string>
+  </dict>
+
+  <!-- Daily at 09:15 local time. Add <key>Weekday</key> etc. to restrict
+       days; see `man launchd.plist` (StartCalendarInterval). -->
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Hour</key>
+    <integer>9</integer>
+    <key>Minute</key>
+    <integer>15</integer>
+  </dict>
+
+  <key>RunAtLoad</key>
+  <false/>
+
+  <!-- Minimum 5 min between launches if the job exits immediately. -->
+  <key>ThrottleInterval</key>
+  <integer>300</integer>
+
+  <key>ProcessType</key>
+  <string>Background</string>
+
+  <key>StandardOutPath</key>
+  <string>__LOGS_DIR__/launchd.out.log</string>
+  <key>StandardErrorPath</key>
+  <string>__LOGS_DIR__/launchd.err.log</string>
+</dict>
+</plist>

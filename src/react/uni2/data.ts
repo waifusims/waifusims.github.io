@@ -1,0 +1,131 @@
+
+export interface IrPlayer {
+	rank: number;
+	steamid: string;
+	name: string;
+	avatar: string;
+	ir: number;
+	char_id: number | null;
+	char: string | null;
+}
+
+export interface IrCharacterBoard {
+	id: number;
+	name: string;
+	board: string;
+	entries: number;
+	// Players recorded on this character's RIP board (board000..026) — the
+	// population of the character, IR-eligible or not. Null when unknown.
+	players: number | null;
+	// Ranked matches recorded on this character, decoded from the uploaded
+	// profile blobs. Absent when the dataset carries no match data.
+	matches?: number;
+	// Ranked wins on this character from the same blobs. Absent when the
+	// dataset carries no win data for it.
+	wins?: number;
+	rows: IrPlayer[];
+}
+
+// Exact populations computed by the transform (step 2) — never derived at
+// runtime: playerbase = unique players with RIP or IR anywhere; combos_pooled
+// = distinct player-character combos with RIP or IR (pooled-board percentile
+// denominator); combos_rip / combos_ir = each side alone.
+export interface IrCounts {
+	playerbase: number;
+	combos_pooled: number;
+	combos_rip: number;
+	combos_ir: number;
+}
+
+// RIP-only rows appended BELOW the IR rows on each board, with display ranks
+// continuing after the IR section (equal RIP shares a rank). Tuples:
+// chars[cid] = [steamid, rip, rank]; player_tail = [steamid, rip, rank,
+// max_rip_char_id (null when unknown)]; combined_tail = [steamid, char_id,
+// rip, rank]. players is the per-player profile index keyed by baseline id:
+// s = the Steam id (a baseline URL resolves to an account), c[char_id] =
+// [rip, rip_rank], o = overall RIP from board027.
+export interface RipData {
+	generated_at: number;
+	chars: Record<string, [string, number, number][]>;
+	player_tail: [string, number, number, number | null][];
+	combined_tail: [string, number, number, number][];
+	players: Record<
+		string,
+		{ s: string; c: Record<string, [number, number]>; o?: [number, number] }
+	>;
+}
+
+// Player profile index from the data_slot_01 UGC crawl: u = Updated epoch
+// (last active), m = last ranked match [y, mo, d, h, min] UTC, matches/wins =
+// ranked totals from the uploaded profile blob (wins is only stored when
+// nonzero). cm/cw = that player's ranked matches/wins per character id from
+// the same blob, only nonzero entries.
+export interface IrProfile {
+	u: number;
+	m?: number[];
+	matches?: number;
+	wins?: number;
+	cm?: Record<string, number>;
+	cw?: Record<string, number>;
+}
+
+export interface IrData {
+	generated_at: number;
+	appid: number;
+	counts: IrCounts;
+	rip: RipData;
+	// Persona lookup for every player we have a raw Steam profile for —
+	// [name, avatar]. IR rows carry their own inline copy; RIP-only rows and
+	// profiles fall back to this so they never show a bare Steam ID.
+	personas: Record<string, [string, string]>;
+	// All Character Rankings, fully ranked by the transform (competition
+	// ranking, equal IR shares a rank).
+	combined: IrPlayer[];
+	// Fixed-bin IR histograms per series, precomputed by the transform.
+	histogram: IrHistogram;
+	// Last recorded battle epoch per Steam id — o = overall, <char_id> =
+	// that character. From the battle-log boards; only players they list.
+	activity: Record<string, { o?: number; [charId: string]: number | undefined }>;
+	// Player profile index from the data_slot_01 UGC crawl (see IrProfile).
+	profiles?: Record<string, IrProfile>;
+	// Active ranked players (last match within 30 days), overall and per char.
+	active?: { total: number; ir?: number; irRankings?: number; chars: Record<string, number> };
+	// Histogram bins restricted to active players, same geometry as histogram.
+	active_histogram?: IrHistogram;
+	overall: { board: string; entries: number; rows: IrPlayer[] };
+	characters: IrCharacterBoard[];
+}
+
+export interface IrHistogram {
+	lo: number;
+	width: number;
+	count: number;
+	overall: number[];
+	all: number[];
+	chars: Record<string, number[]>;
+}
+
+
+// Persona fallback for rows that carry no inline name/avatar (the RIP-only
+// tails). Returns [name, avatar] or null when we have no profile for the id.
+export interface Playerbase {
+	generated_at: number;
+	total: number;
+	newest_activity: number;
+	history: { date: string; total: number }[];
+}
+
+
+// "Top X%" of the entire playerbase for a given rank. Players without IR are
+// all below those with IR, so rank/total is the whole story: every player off
+// the board counts underneath.
+export function topPercent(rank: number, total: number): string {
+	const p = (rank / total) * 100;
+	const s =
+		p >= 10 ? p.toFixed(1) : p >= 0.1 ? p.toFixed(2) : p.toFixed(3);
+	return `Top ${s}%`;
+}
+
+// Every (player, character) IR row from all character boards, ranked together
+// across characters — the "All Character Rankings" leaderboard. The transform
+// does the sorting and ranking; this is the emitted list as-is.

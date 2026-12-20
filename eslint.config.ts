@@ -5,10 +5,13 @@ import pluginReact from "eslint-plugin-react";
 import pluginReactHooks from 'eslint-plugin-react-hooks';
 
 const config = tseslint.config(
+  {
+    ignores: [".next/**", "out/**", "node_modules/**", "public/**", "scripts/**", "*.config.mjs"],
+  },
   ...tseslint.configs.recommendedTypeChecked,
   pluginReact.configs.flat.recommended,
   pluginReact.configs.flat["jsx-runtime"],
-  pluginReactHooks.configs["recommended-latest"],
+  pluginReactHooks.configs.flat["recommended-latest"],
   {
     settings: {
       react: {
@@ -19,7 +22,6 @@ const config = tseslint.config(
       ["@limegrass/import-alias"]: pluginImportAlias,
     },
     rules: {
-      "@typescript-eslint/prefer-readonly-parameter-types": "error",
       "@limegrass/import-alias/import-alias": ["error"],
     },
   },

@@ -19,6 +19,8 @@
       }
     ],
     "paths": {
+      "#app/*": ["./app/*"],
+      "#public*": ["./public/*"],
       "#src/*": ["./src/*"],
       "#data/*": ["./src/data/*"],
       "#domain/*": ["./src/domain/*"],
