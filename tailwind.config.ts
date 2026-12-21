@@ -1,21 +1,61 @@
 import type { Config } from "tailwindcss";
 
 export default {
-  content: [
-    "./src/react/**/*.{js,ts,jsx,tsx,mdx}",
-    "./app/**/*.{js,ts,jsx,tsx,mdx}",
-  ],
-  theme: {
-    extend: {
-      colors: {
-        background: "var(--background)",
-        foreground: "var(--foreground)",
-        uni: {
-          accent: "#e4002b",
-          "accent-bright": "#ff2142",
-        },
-      },
-    },
-  },
-  plugins: [],
+	content: [
+		"./src/**/*.{js,ts,jsx,tsx,mdx}",
+		"./app/**/*.{js,ts,jsx,tsx,mdx}",
+	],
+	theme: {
+		extend: {
+			colors: {
+				background: "var(--background)",
+				foreground: "var(--foreground)",
+				uni: {
+					accent: "#e4002b",
+					"accent-10": "#1d1016",
+					"accent-20": "#30151a",
+					"accent-30": "#45181e",
+					"accent-40": "#591b21",
+					"accent-50": "#6f1c24",
+					"accent-60": "#851d26",
+					"accent-70": "#9c1b28",
+					"accent-80": "#b31829",
+					"accent-90": "#cb102a",
+					"accent-100": "#e4002b",
+					"accent-bright": "#ff2142",
+					"accent-bright-10": "#1f1218",
+					"accent-bright-20": "#34171d",
+					"accent-bright-30": "#4b1c23",
+					"accent-bright-40": "#622028",
+					"accent-bright-50": "#7b232d",
+					"accent-bright-60": "#942531",
+					"accent-bright-70": "#ae2636",
+					"accent-bright-80": "#c8263a",
+					"accent-bright-90": "#e3243e",
+					"accent-bright-100": "#ff2142",
+					"primary-10": "#171225",
+					"primary-20": "#251a38",
+					"primary-30": "#33214d",
+					"primary-40": "#422863",
+					"primary-50": "#52307a",
+					"primary-60": "#633792",
+					"primary-70": "#733faa",
+					"primary-80": "#8446c3",
+					"primary-90": "#964ddd",
+					"primary-100": "#a855f7",
+					"secondary-10": "#1d1016",
+					"secondary-20": "#30151a",
+					"secondary-30": "#45181e",
+					"secondary-40": "#591b21",
+					"secondary-50": "#6f1c24",
+					"secondary-60": "#851d26",
+					"secondary-70": "#9c1b28",
+					"secondary-80": "#b31829",
+					"secondary-90": "#cb102a",
+					"secondary-100": "#e4002b",
+				},
+			},
+		},
+	},
+	plugins: [],
 } satisfies Config;

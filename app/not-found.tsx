@@ -2,12 +2,16 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Uni2IrLeaderboard } from "#react/uni2/leaderboard";
-import { Uni2PlayerProfile } from "#react/uni2/profile";
-import { Uni2Statistics } from "#react/uni2/distribution";
-import { Uni2Navbar } from "#react/uni2/navbar";
-import { Uni2Main } from "#react/uni2/page";
-import { legacyQueryToSlug, slugToView } from "#react/uni2/slugs";
+import { Uni2IrLeaderboard } from "#src/uni2/react/pages/leaderboardsPage/leaderboard";
+import { PlayerProfilePage } from "#src/uni2/react/pages/playerProfilePage/PlayerProfilePage";
+import { Uni2Statistics } from "#src/uni2/react/pages/statisticsPage/distribution";
+import { Uni2Navbar } from "#src/uni2/react/common/navbar";
+import { Uni2Main } from "#src/uni2/react/common/page";
+import {
+	legacyQueryToSlug,
+	slugToView,
+	type BoardView,
+} from "#src/uni2/domain/utils/slugs";
 
 const CASE_INSENSITIVE_ROUTES = new Set([
 	"/eov/skillsim.html",
@@ -20,14 +24,12 @@ const CASE_INSENSITIVE_ROUTES = new Set([
 const PLAYER_PATH = /^\/uni2\/player\/([^/]+)\/?$/;
 const BOARD_PATH = /^\/uni2\/leaderboards\/([^/]+)\/?$/;
 const STATS_PATH = /^\/uni2\/statistics\/?$/;
-const LEGACY_BOARD_PATH = /^\/uni2\/ir\/?$/;
-const LEGACY_PROFILE_PATH = /^\/uni2\/ir\/profile\/?$/;
 const LEGACY_LEADERBOARDS_PATH = /^\/uni2\/leaderboards\/?$/;
 
 type Route =
 	| { kind: "player"; id: string }
 	| { kind: "player-missing" }
-	| { kind: "board"; slug: string }
+	| { kind: "board"; leaderboardId: BoardView | null }
 	| { kind: "stats" }
 	| { kind: "none" };
 
@@ -44,8 +46,9 @@ function resolveRoute(path: string, search: string): Route {
 	if (STATS_PATH.test(path)) return { kind: "stats" };
 
 	const board = path.match(BOARD_PATH);
-	if (board && slugToView(board[1]) !== null) {
-		return { kind: "board", slug: board[1] };
+	const boardView = board ? slugToView(board[1]) : null;
+	if (boardView !== null) {
+		return { kind: "board", leaderboardId: boardView };
 	}
 
 	// /uni2/player with no id at all: explicit message, not a host 404.
@@ -55,28 +58,17 @@ function resolveRoute(path: string, search: string): Route {
 	// /uni2 and /uni2/leaderboards land on a board; ?board= picks it and the
 	// default applies when it is absent or unknown.
 	if (path === "/uni2" || path === "/uni2/") {
-		return { kind: "board", slug: "overall" };
+		return { kind: "board", leaderboardId: null };
 	}
+
 	if (LEGACY_LEADERBOARDS_PATH.test(path)) {
-		const slug = new URLSearchParams(search).get("board");
+		const leaderboardIdParam = new URLSearchParams(search).get("board");
 		return {
 			kind: "board",
-			slug: slug && slugToView(slug) !== null ? slug : "overall",
+			leaderboardId: slugToView(legacyQueryToSlug(leaderboardIdParam)),
 		};
 	}
-	if (LEGACY_BOARD_PATH.test(path)) {
-		return {
-			kind: "board",
-			slug: legacyQueryToSlug(new URLSearchParams(search).get("board")),
-		};
-	}
-	if (LEGACY_PROFILE_PATH.test(path)) {
-		const p = new URLSearchParams(search);
-		const raw = p.get("id") ?? p.get("steamid");
-		return raw
-			? { kind: "player", id: raw }
-			: { kind: "board", slug: "overall" };
-	}
+
 	return { kind: "none" };
 }
 
@@ -141,10 +133,7 @@ export default function NotFoundPage() {
 			return;
 		}
 		const full = window.location.pathname + window.location.search;
-		if (route?.kind === "board") {
-			const want = `/uni2/leaderboards?board=${encodeURIComponent(route.slug)}`;
-			if (full !== want) window.history.replaceState(null, "", want);
-		} else if (route?.kind === "player") {
+		if (route?.kind === "player") {
 			const want = `/uni2/player?id=${encodeURIComponent(route.id)}`;
 			if (full !== want) window.history.replaceState(null, "", want);
 		}
@@ -158,10 +147,18 @@ export default function NotFoundPage() {
 	}
 
 	if (route?.kind === "player") {
-		return <Uni2PlayerProfile playerId={route.id} />;
+		return <PlayerProfilePage playerId={route.id} />;
 	}
 	if (route?.kind === "board") {
-		return <Uni2IrLeaderboard slug={route.slug} />;
+		// Key on the board: the page owns its selected view as state, so
+		// navigating to another board must mount a fresh instance (otherwise
+		// the URL changes but the displayed board keeps the old state).
+		return (
+			<Uni2IrLeaderboard
+				key={route.leaderboardId ?? "overall"}
+				leaderboardId={route.leaderboardId}
+			/>
+		);
 	}
 	if (route?.kind === "stats") {
 		return <Uni2Statistics />;

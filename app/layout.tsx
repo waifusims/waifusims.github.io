@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { PropsWithChildren } from "react";
 import "#app/globals.css";
-import { QueryProvider } from "#react/uni2/queries/client";
+import { QueryProvider } from "#src/uni2/react/queries/client";
 
 export const metadata: Metadata = {
   title: "UNI2 Stats",
