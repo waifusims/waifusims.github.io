@@ -19,10 +19,19 @@ const DATA_BASE =
 	process.env.NEXT_PUBLIC_DATA_BASE ??
 	"https://raw.githubusercontent.com/waifusims/uni2-data/data-latest";
 
-async function fetchJson<T>(path: string, signal?: AbortSignal): Promise<T> {
-	// GitHub's raw CDN cannot be configured, so callers pass a unique
-	// query when they need a cache miss; the browser cache is bypassed too.
-	const res = await fetch(`${DATA_BASE}/${path}`, { signal, cache: "no-store" });
+async function fetchJson<T>(
+	path: string,
+	signal?: AbortSignal,
+	noStore = false,
+): Promise<T> {
+	// Only the tiny version pointer needs a guaranteed cache miss (it gets a
+	// unique query + no-store). The big datasets are requested under
+	// ?v=<version>, so letting the HTTP cache keep them is what makes the
+	// per-minute version check cheap.
+	const res = await fetch(`${DATA_BASE}/${path}`, {
+		signal,
+		...(noStore ? { cache: "no-store" as RequestCache } : {}),
+	});
 	if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
 	const bytes = new Uint8Array(await res.arrayBuffer());
 	if (bytes[0] === 0x1f && bytes[1] === 0x8b) {
@@ -46,6 +55,7 @@ async function fetchDataset<T>(
 		const ptr = await fetchJson<{ version: number }>(
 			`data_version.json?t=${Date.now()}`,
 			signal,
+			true,
 		);
 		version = ptr.version;
 	} catch {
@@ -111,7 +121,7 @@ export function QueryProvider({ children }: { children: ReactNode }) {
 		() =>
 			new QueryClient({
 				defaultOptions: {
-					queries: { retry: 1, refetchOnWindowFocus: false },
+					queries: { retry: 1, refetchOnWindowFocus: false, staleTime: 5 * 60_000 },
 				},
 			}),
 	);
