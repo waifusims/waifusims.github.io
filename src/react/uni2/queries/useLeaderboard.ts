@@ -6,10 +6,9 @@ import type {
 	IrCounts,
 	IrHistogram,
 	IrPlayer,
-	IrData,
 	RipData,
 } from "#react/uni2/data";
-import { useDataset } from "#react/uni2/queries/client";
+import { useLeaderboards } from "#react/uni2/queries/client";
 
 const EMPTY_HISTOGRAM: IrHistogram = {
 	lo: 0,
@@ -35,13 +34,13 @@ const EMPTY_COUNTS: IrCounts = {
 	combos_ir: 0,
 };
 
-const EMPTY_BOARD: IrData["overall"] = { board: "", entries: 0, rows: [] };
+const EMPTY_BOARD = { board: "", entries: 0, rows: [] as IrPlayer[] };
 
 // Leaderboard surface: pooled rows, per-view boards, the IR bins and the
 // lookups the table/search need (character names, a player's characters).
-// Everything is derived from the one cached dataset.
+// Everything comes from leaderboards.json (the fast loop's file) only.
 export function useLeaderboardData() {
-	const { data: d, ...rest } = useDataset();
+	const { data: d, ...rest } = useLeaderboards();
 	const { charNameById, charsBySid } = useMemo(() => {
 		const charNameById = new Map<number, string>();
 		const charsBySid = new Map<string, number[]>();
@@ -72,7 +71,7 @@ export function useLeaderboardData() {
 			rip: EMPTY_RIP,
 			counts: EMPTY_COUNTS,
 			profiles: undefined,
-			personas: {} as IrData["personas"],
+			personas: {} as Record<string, [string, string]>,
 			charNameById,
 			charsBySid,
 		};
@@ -86,10 +85,13 @@ export function useLeaderboardData() {
 		characterBoards: d.characters,
 		characters: d.characters,
 		histogram: d.histogram,
-		activeHistogram: d.active_histogram,
+		// The active-set histogram lives in profiles.json; the leaderboard
+		// hook does not fetch it, so the active toggle falls back to the
+		// full histogram.
+		activeHistogram: undefined,
 		rip: d.rip,
 		counts: d.counts,
-		profiles: d.profiles,
+		profiles: undefined,
 		personas: d.personas,
 		charNameById,
 		charsBySid,

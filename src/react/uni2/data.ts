@@ -17,12 +17,6 @@ export interface IrCharacterBoard {
 	// Players recorded on this character's RIP board (board000..026) — the
 	// population of the character, IR-eligible or not. Null when unknown.
 	players: number | null;
-	// Ranked matches recorded on this character, decoded from the uploaded
-	// profile blobs. Absent when the dataset carries no match data.
-	matches?: number;
-	// Ranked wins on this character from the same blobs. Absent when the
-	// dataset carries no win data for it.
-	wins?: number;
 	rows: IrPlayer[];
 }
 
@@ -69,33 +63,6 @@ export interface IrProfile {
 	cw?: Record<string, number>;
 }
 
-export interface IrData {
-	generated_at: number;
-	appid: number;
-	counts: IrCounts;
-	rip: RipData;
-	// Persona lookup for every player we have a raw Steam profile for —
-	// [name, avatar]. IR rows carry their own inline copy; RIP-only rows and
-	// profiles fall back to this so they never show a bare Steam ID.
-	personas: Record<string, [string, string]>;
-	// All Character Rankings, fully ranked by the transform (competition
-	// ranking, equal IR shares a rank).
-	combined: IrPlayer[];
-	// Fixed-bin IR histograms per series, precomputed by the transform.
-	histogram: IrHistogram;
-	// Last recorded battle epoch per Steam id — o = overall, <char_id> =
-	// that character. From the battle-log boards; only players they list.
-	activity: Record<string, { o?: number; [charId: string]: number | undefined }>;
-	// Player profile index from the data_slot_01 UGC crawl (see IrProfile).
-	profiles?: Record<string, IrProfile>;
-	// Active ranked players (last match within 30 days), overall and per char.
-	active?: { total: number; ir?: number; irRankings?: number; chars: Record<string, number> };
-	// Histogram bins restricted to active players, same geometry as histogram.
-	active_histogram?: IrHistogram;
-	overall: { board: string; entries: number; rows: IrPlayer[] };
-	characters: IrCharacterBoard[];
-}
-
 export interface IrHistogram {
 	lo: number;
 	width: number;
@@ -105,6 +72,78 @@ export interface IrHistogram {
 	chars: Record<string, number[]>;
 }
 
+// Active ranked players (last match within 30 days of the snapshot), overall
+// and per character. The summary and its histogram come from the same pass.
+export interface ActiveSummary {
+	total: number;
+	ir?: number;
+	irRankings?: number;
+	chars: Record<string, number>;
+}
+
+// Last recorded battle epoch per Steam id — o = overall, <char_id> = that
+// character. From the battle-log boards; only players they list.
+export type ActivityMap = Record<
+	string,
+	{ o?: number; [charId: string]: number | undefined }
+>;
+
+// ---------------------------------------------------------------------------
+// The three published datasets. Each loop owns one file:
+//   leaderboards.json - fast loop (boards only), no profile-derived fields
+//   profiles.json     - slow loop (profile crawl + stats decode)
+//   aggregates.json   - slow loop (per-character numbers for statistics)
+// ---------------------------------------------------------------------------
+
+export interface LeaderboardsData {
+	generated_at: number;
+	appid: number;
+	counts: IrCounts;
+	overall: { board: string; entries: number; rows: IrPlayer[] };
+	characters: IrCharacterBoard[];
+	// All Character Rankings, fully ranked by the transform (competition
+	// ranking, equal IR shares a rank).
+	combined: IrPlayer[];
+	// Fixed-bin IR histograms per series, precomputed by the transform.
+	histogram: IrHistogram;
+	rip: RipData;
+	// Persona lookup for every player we have a raw Steam profile for —
+	// [name, avatar]. IR rows carry their own inline copy; RIP-only rows and
+	// profiles fall back to this so they never show a bare Steam ID.
+	personas: Record<string, [string, string]>;
+	activity: ActivityMap;
+}
+
+export interface ProfilesData {
+	generated_at: number;
+	profiles?: Record<string, IrProfile>;
+	active?: ActiveSummary;
+	active_histogram?: IrHistogram;
+}
+
+// One row of the statistics aggregates: players/ir are board-derived, the
+// rest are decoded from the uploaded profile blobs.
+export interface AggregateCharacter {
+	id: number;
+	name: string;
+	players: number;
+	ir: number;
+	matches?: number;
+	wins?: number;
+	games_ir?: number;
+	ir_wins?: number;
+}
+
+export interface AggregatesData {
+	generated_at: number;
+	counts: IrCounts;
+	characters: AggregateCharacter[];
+}
+
+// Compatibility alias: a component that needs one field across the split
+// datasets can still read it from a combined view. New code should use the
+// three payload types above.
+export type IrData = LeaderboardsData & Partial<ProfilesData>;
 
 // Persona fallback for rows that carry no inline name/avatar (the RIP-only
 // tails). Returns [name, avatar] or null when we have no profile for the id.

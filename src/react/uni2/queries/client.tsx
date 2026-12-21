@@ -6,14 +6,14 @@ import {
 	useQuery,
 } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
-import type { IrData } from "#react/uni2/data";
+import type {
+	AggregatesData,
+	LeaderboardsData,
+	ProfilesData,
+} from "#react/uni2/data";
 
-// Transport and cache live here only. Today the source is the JSON published
-// by the data pipeline; moving to an API means changing fetchIrData.
-
-export interface IrDataPayload extends IrData {
-	active_histogram?: IrData["histogram"];
-}
+// Transport and cache live here only. The source is the JSON published by the
+// data pipeline; moving to an API means changing fetchDataset.
 
 const DATA_BASE =
 	process.env.NEXT_PUBLIC_DATA_BASE ??
@@ -34,15 +34,13 @@ async function fetchJson<T>(path: string, signal?: AbortSignal): Promise<T> {
 	return JSON.parse(new TextDecoder().decode(bytes)) as T;
 }
 
-export const queryKeys = {
-	irData: ["uni2", "irData"] as const,
-};
-
-export async function fetchIrData(
+// The version pointer is fetched with a unique query (the CDN keys on the
+// full URL), then the dataset is requested under that version. Every file
+// shares the same pointer, so one publish invalidates all three.
+async function fetchDataset<T>(
+	name: string,
 	signal?: AbortSignal,
-): Promise<IrDataPayload> {
-	// The version pointer is fetched with a unique query (the CDN keys on the
-	// full URL), then the dataset is requested under that version.
+): Promise<T> {
 	let version: number | undefined;
 	try {
 		const ptr = await fetchJson<{ version: number }>(
@@ -53,24 +51,59 @@ export async function fetchIrData(
 	} catch {
 		version = undefined;
 	}
-	return fetchJson<IrDataPayload>(
+	return fetchJson<T>(
 		version
-			? `ir_data.json.gz?v=${version}`
-			: `ir_data.json.gz?t=${Date.now()}`,
+			? `${name}.json.gz?v=${version}`
+			: `${name}.json.gz?t=${Date.now()}`,
 		signal,
 	);
 }
 
-// The whole dataset, cached once. Every surface hook below reads this so the
-// UI code stays expressive while only one request is made.
-export function useDataset() {
+export const queryKeys = {
+	leaderboards: ["uni2", "leaderboards"] as const,
+	profiles: ["uni2", "profiles"] as const,
+	aggregates: ["uni2", "aggregates"] as const,
+};
+
+export function fetchLeaderboards(
+	signal?: AbortSignal,
+): Promise<LeaderboardsData> {
+	return fetchDataset<LeaderboardsData>("leaderboards", signal);
+}
+
+export function fetchProfiles(signal?: AbortSignal): Promise<ProfilesData> {
+	return fetchDataset<ProfilesData>("profiles", signal);
+}
+
+export function fetchAggregates(signal?: AbortSignal): Promise<AggregatesData> {
+	return fetchDataset<AggregatesData>("aggregates", signal);
+}
+
+// One query per published file; hooks below subscribe to the files they
+// actually need, so a boards-only publish does not refetch profiles.
+function useDataset<T>(
+	queryKey: readonly unknown[],
+	fetcher: (signal?: AbortSignal) => Promise<T>,
+) {
 	return useQuery({
-		queryKey: queryKeys.irData,
-		queryFn: ({ signal }) => fetchIrData(signal),
-		// No bundled fallback: the dataset comes from the published source,
+		queryKey,
+		queryFn: ({ signal }) => fetcher(signal),
+		// No bundled fallback: the datasets come from the published source,
 		// fetched in the browser only (the static export renders the skeleton).
 		enabled: typeof window !== "undefined",
 	});
+}
+
+export function useLeaderboards() {
+	return useDataset(queryKeys.leaderboards, fetchLeaderboards);
+}
+
+export function useProfiles() {
+	return useDataset(queryKeys.profiles, fetchProfiles);
+}
+
+export function useAggregates() {
+	return useDataset(queryKeys.aggregates, fetchAggregates);
 }
 
 export function QueryProvider({ children }: { children: ReactNode }) {

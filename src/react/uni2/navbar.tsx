@@ -25,6 +25,13 @@ export function Uni2Navbar({
 	];
 	return (
 		<nav className="mb-6 flex items-center gap-1 overflow-x-auto border-b border-white/15">
+			<a
+				href="/uni2"
+				className="mr-3 shrink-0 px-1 text-xl font-bold tracking-tight text-white hover:text-white/80"
+			>
+				<span className="text-uni-accent">U</span>NI2{" "}
+				<span className="text-uni-accent">S</span>tats
+			</a>
 			{items.map((item) => {
 				const isActive = item.key === active;
 				return (

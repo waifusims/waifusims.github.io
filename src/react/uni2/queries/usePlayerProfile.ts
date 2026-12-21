@@ -3,12 +3,11 @@
 import { useMemo } from "react";
 import {
 	type IrCounts,
-	type IrData,
 	type IrPlayer,
 	type RipData,
 } from "#react/uni2/data";
 import { baselinePlayerId } from "#react/uni2/ids";
-import { useDataset } from "#react/uni2/queries/client";
+import { useLeaderboards, useProfiles } from "#react/uni2/queries/client";
 
 export interface PlayerInfo {
 	name: string;
@@ -45,10 +44,11 @@ const EMPTY_COUNTS: IrCounts = {
 
 // One player's profile surface: uploaded-profile fields, battle activity and
 // every dataset index the page resolves players through (persona/avatar,
-// board rows, baseline -> Steam id, character maps, tail ranks). The indexes
-// are cheap lookups over the one cached dataset, built once per dataset.
+// board rows, baseline -> Steam id, character maps, tail ranks). Profiles come
+// from profiles.json, the board/persona/RIP lookups from leaderboards.json.
 export function usePlayerProfile(steamid: string | null) {
-	const { data: d, ...rest } = useDataset();
+	const { data: profileData, ...profileRest } = useProfiles();
+	const { data: boards, ...boardsRest } = useLeaderboards();
 	const indexes = useMemo(() => {
 		const players = new Map<string, PlayerInfo>();
 		const rowsBySid = new Map<string, ProfileRow[]>();
@@ -68,7 +68,7 @@ export function usePlayerProfile(steamid: string | null) {
 		// stored when nonzero, so a missing entry means zero wins.
 		const overallMatchesBySid = new Map<string, number>();
 		const overallWinsBySid = new Map<string, number>();
-		if (!d) {
+		if (!boards || !profileData) {
 			return {
 				players,
 				rowsBySid,
@@ -87,7 +87,7 @@ export function usePlayerProfile(steamid: string | null) {
 
 		// Persona/avatar per Steam ID for every player we have a profile for
 		// (RIP-only included), with each IR row's inline copy filling gaps.
-		for (const [sid, [name, avatar]] of Object.entries(d.personas)) {
+		for (const [sid, [name, avatar]] of Object.entries(boards.personas)) {
 			players.set(sid, { name, avatar });
 		}
 		const remember = (r: IrPlayer): void => {
@@ -100,7 +100,7 @@ export function usePlayerProfile(steamid: string | null) {
 			list.push(r);
 			rowsBySid.set(r.steamid, list);
 		};
-		for (const r of d.overall.rows) {
+		for (const r of boards.overall.rows) {
 			remember(r);
 			push({
 				board: "Player Rankings",
@@ -110,7 +110,7 @@ export function usePlayerProfile(steamid: string | null) {
 				steamid: r.steamid,
 			});
 		}
-		for (const c of d.characters) {
+		for (const c of boards.characters) {
 			for (const r of c.rows) {
 				remember(r);
 				push({
@@ -126,14 +126,14 @@ export function usePlayerProfile(steamid: string | null) {
 		// Reverse index: baseline player id -> Steam id. The RIP index covers
 		// the whole playerbase and carries the id, so a baseline URL resolves
 		// to an account even when the player holds no IR row.
-		for (const [b, e] of Object.entries(d.rip.players)) baselineToSid.set(b, e.s);
+		for (const [b, e] of Object.entries(boards.rip.players)) baselineToSid.set(b, e.s);
 		// Belt and suspenders: any snapshot row absent from the RIP index (a
 		// future IR-only player with no RIP record) still resolves.
-		for (const r of d.overall.rows) {
+		for (const r of boards.overall.rows) {
 			const b = baselinePlayerId(r.steamid);
 			if (!baselineToSid.has(b)) baselineToSid.set(b, r.steamid);
 		}
-		for (const c of d.characters) {
+		for (const c of boards.characters) {
 			for (const r of c.rows) {
 				const b = baselinePlayerId(r.steamid);
 				if (!baselineToSid.has(b)) baselineToSid.set(b, r.steamid);
@@ -142,7 +142,7 @@ export function usePlayerProfile(steamid: string | null) {
 
 		// Character id <-> name, for reading the RIP index (keyed by char id)
 		// while rows are keyed by name.
-		for (const c of d.characters) {
+		for (const c of boards.characters) {
 			charNameById.set(c.id, c.name);
 			charIdByName.set(c.name, c.id);
 		}
@@ -157,7 +157,7 @@ export function usePlayerProfile(steamid: string | null) {
 						Object.entries(stats).map(([cid, n]) => [Number(cid), n]),
 					)
 				: null;
-		for (const [sid, p] of Object.entries(d.profiles ?? {})) {
+		for (const [sid, p] of Object.entries(profileData.profiles ?? {})) {
 			const cm = asCharMap(p.cm);
 			if (cm) charMatchesBySid.set(sid, cm);
 			const cw = asCharMap(p.cw);
@@ -168,15 +168,15 @@ export function usePlayerProfile(steamid: string | null) {
 
 		// Displayed Player Rankings rank for players with no IR row: the RIP
 		// tail's continuing rank (identical numbers to the leaderboard).
-		for (const [sid, , rank] of d.rip.player_tail) ripTailRank.set(sid, rank);
+		for (const [sid, , rank] of boards.rip.player_tail) ripTailRank.set(sid, rank);
 
 		// Overall-board rank per (player, character).
-		for (const r of d.combined) {
+		for (const r of boards.combined) {
 			overallRankByKey.set(`${r.steamid}:${r.char}`, r.rank);
 		}
 
 		// Players per character, for the percentile shown when hovering a rank.
-		for (const c of d.characters) {
+		for (const c of boards.characters) {
 			charPlayersByName.set(c.name, c.players ?? null);
 		}
 		return {
@@ -193,16 +193,18 @@ export function usePlayerProfile(steamid: string | null) {
 			overallMatchesBySid,
 			overallWinsBySid,
 		};
-	}, [d]);
+	}, [boards, profileData]);
 
-	if (!d) {
+	const isLoading = profileRest.isLoading || boardsRest.isLoading;
+	if (!boards || !profileData) {
 		return {
-			...rest,
+			...boardsRest,
+			...profileRest,
 			isLoading: true as const,
 			generatedAt: 0,
 			profile: undefined,
 			activity: undefined,
-			personas: {} as IrData["personas"],
+			personas: {} as Record<string, [string, string]>,
 			profiles: undefined,
 			activityBySid: undefined,
 			rip: EMPTY_RIP,
@@ -212,17 +214,18 @@ export function usePlayerProfile(steamid: string | null) {
 		};
 	}
 	return {
-		...rest,
-		isLoading: false as const,
-		generatedAt: d.generated_at,
-		profile: steamid ? d.profiles?.[steamid] : undefined,
-		activity: steamid ? d.activity[steamid] : undefined,
-		personas: d.personas,
-		profiles: d.profiles,
-		activityBySid: d.activity,
-		rip: d.rip,
-		counts: d.counts,
-			playerbase: { total: d.counts.playerbase },
+		...boardsRest,
+		...profileRest,
+		isLoading: isLoading ? (true as const) : (false as const),
+		generatedAt: Math.max(boards.generated_at, profileData.generated_at),
+		profile: steamid ? profileData.profiles?.[steamid] : undefined,
+		activity: steamid ? boards.activity[steamid] : undefined,
+		personas: boards.personas,
+		profiles: profileData.profiles,
+		activityBySid: boards.activity,
+		rip: boards.rip,
+		counts: boards.counts,
+		playerbase: { total: boards.counts.playerbase },
 		...indexes,
 	};
 }
