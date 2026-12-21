@@ -121,7 +121,13 @@ export function QueryProvider({ children }: { children: ReactNode }) {
 		() =>
 			new QueryClient({
 				defaultOptions: {
-					queries: { retry: 1, refetchOnWindowFocus: false, staleTime: 5 * 60_000 },
+					queries: {
+						retry: 1,
+						refetchOnWindowFocus: false,
+						staleTime: 5 * 60_000,
+						// Keep long-lived pages in step with new publishes.
+						refetchInterval: 60_000,
+					},
 				},
 			}),
 	);

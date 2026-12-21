@@ -57,6 +57,7 @@ export function usePlayerProfile(steamid: string | null) {
 		const charIdByName = new Map<string, number>();
 		const ripTailRank = new Map<string, number>();
 		const overallRankByKey = new Map<string, number>();
+		const overallRankBySid = new Map<string, number>();
 		const charPlayersByName = new Map<string, number | null>();
 		// Ranked matches/wins per character id, per Steam account, from the
 		// uploaded profile blobs (cm/cw). Rows are per account - a linked
@@ -77,6 +78,7 @@ export function usePlayerProfile(steamid: string | null) {
 				charIdByName,
 				ripTailRank,
 				overallRankByKey,
+				overallRankBySid,
 				charPlayersByName,
 				charMatchesBySid,
 				charWinsBySid,
@@ -174,6 +176,15 @@ export function usePlayerProfile(steamid: string | null) {
 		for (const r of boards.combined) {
 			overallRankByKey.set(`${r.steamid}:${r.char}`, r.rank);
 		}
+		// The player's own rank on the overall board (Player Rankings row).
+		for (const r of boards.overall.rows) overallRankBySid.set(r.steamid, r.rank);
+		// RIP-only rows have no IR entry; their overall placement is the
+		// All Character board's continuing rank from the RIP tail.
+		for (const [tsid, cid, , rank] of boards.rip.combined_tail) {
+			const cname = charNameById.get(cid);
+			if (cname && !overallRankByKey.has(`${tsid}:${cname}`))
+				overallRankByKey.set(`${tsid}:${cname}`, rank);
+		}
 
 		// Players per character, for the percentile shown when hovering a rank.
 		for (const c of boards.characters) {
@@ -186,6 +197,7 @@ export function usePlayerProfile(steamid: string | null) {
 			charNameById,
 			charIdByName,
 			ripTailRank,
+				overallRankBySid,
 			overallRankByKey,
 			charPlayersByName,
 			charMatchesBySid,

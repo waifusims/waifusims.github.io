@@ -256,6 +256,7 @@ export function Uni2PlayerProfile({ playerId }: { playerId: string }) {
 		charIdByName,
 		ripTailRank,
 		overallRankByKey,
+		overallRankBySid,
 		charPlayersByName,
 		charMatchesBySid,
 		charWinsBySid,
@@ -527,6 +528,17 @@ export function Uni2PlayerProfile({ playerId }: { playerId: string }) {
 			? persona
 			: null;
 
+	// Games/Winrate are only meaningful when this player has decoded match
+	// data; otherwise the two trailing columns are hidden entirely.
+	const showGameColumns = rows.some((r) => {
+		if (r.board === "Player Rankings")
+			return (overallMatchesBySid.get(r.steamid) ?? 0) > 0;
+		const cid = r.char ? charIdByName.get(r.char) : undefined;
+		return (
+			cid !== undefined &&
+			(charMatchesBySid.get(r.steamid)?.get(cid) ?? 0) > 0
+		);
+	});
 	const headerAvatar = accounts[0]?.info?.avatar ?? null;
 
 	// Combined ranked totals across every linked account, for the header
@@ -589,12 +601,14 @@ export function Uni2PlayerProfile({ playerId }: { playerId: string }) {
 								/>
 							)}
 						</p>
-						<p className="mt-1 flex items-baseline gap-2 text-base font-semibold text-white">
-							{overallTotals.matches.toLocaleString()} games
-							<span className="text-sm font-normal text-white/70">
-								{winrate(overallTotals.matches, overallTotals.wins)} winrate
-							</span>
-						</p>
+						{overallTotals.matches > 0 && (
+							<p className="mt-1 flex items-baseline gap-2 text-base font-semibold text-white">
+								{overallTotals.matches.toLocaleString()} games
+								<span className="text-sm font-normal text-white/70">
+									{winrate(overallTotals.matches, overallTotals.wins)} winrate
+								</span>
+							</p>
+						)}
 						{(() => {
 							if (!ACTIVE_UI_ENABLED) return null;
 							const prof = sids.length === 1 ? profiles?.[sids[0]] : undefined;
@@ -674,7 +688,9 @@ export function Uni2PlayerProfile({ playerId }: { playerId: string }) {
 					</p>
 				) : (
 					<div className="overflow-x-auto">
-						<table className="w-max min-w-full border-collapse text-left">
+						<table
+						className={`w-max min-w-full border-collapse text-left ${showGameColumns ? "" : "hide-stat-cols"}`}
+					>
 						<thead>
 							<tr className="border-b border-white/25 text-lg font-bold text-white">
 								<th className="py-2.5 px-4">Character</th>
@@ -692,7 +708,9 @@ export function Uni2PlayerProfile({ playerId }: { playerId: string }) {
 						<tbody className="text-base">
 							{rows.map((r, i) => {
 								const overallRank =
-									overallRankByKey.get(`${r.steamid}:${r.char}`) ?? null;
+									(r.board === "Player Rankings"
+										? overallRankBySid?.get(r.steamid)
+										: overallRankByKey.get(`${r.steamid}:${r.char}`)) ?? null;
 								const charPlayers = r.char
 									? (charPlayersByName.get(r.char) ?? null)
 									: null;
@@ -747,7 +765,7 @@ export function Uni2PlayerProfile({ playerId }: { playerId: string }) {
 													/>
 												</span>
 											) : (
-												"—"
+												"-"
 											)}
 										</td>
 										<td className="py-2.5 px-4 text-right font-semibold tabular-nums">
@@ -769,7 +787,7 @@ export function Uni2PlayerProfile({ playerId }: { playerId: string }) {
 											</td>
 										)}
 										<td className="py-2.5 px-4 text-right font-semibold tabular-nums">
-											{r.ripOnly ? "—" : r.ir.toLocaleString()}
+											{r.ripOnly ? "-" : r.ir.toLocaleString()}
 										</td>
 										<td
 											className={`py-2.5 px-4 text-right tabular-nums ${
@@ -778,7 +796,7 @@ export function Uni2PlayerProfile({ playerId }: { playerId: string }) {
 													: "font-semibold text-white/70"
 											}`}
 										>
-											{r.rip != null ? r.rip.toLocaleString() : "—"}
+											{r.rip != null ? r.rip.toLocaleString() : "-"}
 										</td>
 										<td className="py-2.5 px-4 text-right font-semibold tabular-nums">
 											{matches !== null ? (
@@ -786,7 +804,7 @@ export function Uni2PlayerProfile({ playerId }: { playerId: string }) {
 													{matches.toLocaleString()}
 												</span>
 											) : (
-												"—"
+												"-"
 											)}
 										</td>
 										<td className="py-2.5 px-4 text-right font-semibold tabular-nums">

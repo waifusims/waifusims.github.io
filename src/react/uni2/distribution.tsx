@@ -794,7 +794,7 @@ function CharacterPopularity() {
 										</div>
 									) : (
 										<div className="text-right text-sm tabular-nums text-white/40">
-											—
+											--
 										</div>
 									)}
 								</td>

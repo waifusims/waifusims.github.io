@@ -60,3 +60,7 @@ Source: `profiles_index.jsonl` (SteamID, Updated epoch, last match UTC, blob).
   activity / last match within 30 days (a few thousand accounts, minutes)
   instead of the full 12.3 GB set; reconcile last-match from authoritative
   sources only (never login or replay-upload times).
+- Crawler: replace append + merge with an upsert snapshot store keyed by
+  SteamID (one row per player per board), removing the merge stage.
+- Data/UI: slim ranked rows to `steamid` and join the persona once (stop
+  duplicating name/avatar in every row).

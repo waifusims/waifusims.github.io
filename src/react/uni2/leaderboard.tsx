@@ -557,7 +557,7 @@ export function Uni2IrLeaderboard({ slug }: { slug: string }) {
 										</td>
 									)}
 									<td className="py-2.5 px-4 text-right font-semibold tabular-nums">
-										{r.ripOnly ? "—" : r.ir.toLocaleString()}
+										{r.ripOnly ? "-" : r.ir.toLocaleString()}
 									</td>
 									<td
 										className={`py-2.5 px-4 text-right tabular-nums ${
@@ -568,7 +568,7 @@ export function Uni2IrLeaderboard({ slug }: { slug: string }) {
 									>
 										{(() => {
 											const rip = ripOf(r, view, ripData);
-											return rip === null ? "—" : rip.toLocaleString();
+											return rip === null ? "-" : rip.toLocaleString();
 										})()}
 									</td>
 								</tr>

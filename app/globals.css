@@ -46,3 +46,11 @@ input[type="search"]::-webkit-search-decoration {
   -webkit-appearance: none;
   appearance: none;
 }
+
+/* Hide the trailing Games/Winrate columns when the player has no match data. */
+.uni2-root table.hide-stat-cols th:nth-last-child(2),
+.uni2-root table.hide-stat-cols td:nth-last-child(2),
+.uni2-root table.hide-stat-cols th:last-child,
+.uni2-root table.hide-stat-cols td:last-child {
+  display: none;
+}
