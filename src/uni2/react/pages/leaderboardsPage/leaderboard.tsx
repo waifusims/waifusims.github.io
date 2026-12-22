@@ -605,14 +605,14 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 					</div>
 				)}
 				{pageCount > 1 && (
-					<div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-						<div className="flex items-center gap-2">
+					<div className="mt-4 flex items-center justify-between gap-1 sm:gap-3">
+						<div className="flex items-center gap-1 sm:gap-2">
 							<button
 								type="button"
 								disabled={safePage === 0}
 								onClick={() => setPage(0)}
 								aria-label="First page"
-								className="rounded-md border border-white/25 px-3 py-2 text-sm font-bold text-white/80 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+								className="rounded-md border border-white/25 px-2 py-1.5 text-sm font-bold text-white/80 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent sm:px-3 sm:py-2"
 							>
 								<svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
 									<path d="M4 4v8" />
@@ -624,7 +624,7 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 								disabled={safePage === 0}
 								onClick={() => setPage(safePage - 1)}
 								aria-label="Previous page"
-								className="rounded-md border border-white/25 px-3 py-2 text-sm font-bold text-white/80 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+								className="rounded-md border border-white/25 px-2 py-1.5 text-sm font-bold text-white/80 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent sm:px-3 sm:py-2"
 							>
 								<svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
 									<path d="M11 4L6 8l5 4" />
@@ -632,7 +632,7 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 							</button>
 						</div>
 						<form
-							className="flex items-center gap-2 text-sm text-white/60"
+							className="flex items-center gap-1 text-xs text-white/60 sm:gap-2 sm:text-sm"
 							onSubmit={(e) => {
 								e.preventDefault();
 								jumpToPage(
@@ -652,17 +652,17 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 								inputMode="numeric"
 								aria-label="Page number"
 								onBlur={(e) => jumpToPage(e.currentTarget)}
-								className="w-16 rounded-md border border-white/20 bg-white/5 px-2 py-1.5 text-center text-sm tabular-nums text-white outline-none focus:border-white/50"
+								className="w-10 rounded-md border border-white/20 bg-white/5 px-1 py-1 text-center text-xs tabular-nums text-white outline-none focus:border-white/50 sm:w-16 sm:px-2 sm:py-1.5 sm:text-sm"
 							/>
 							<span>of {pageCount.toLocaleString()}</span>
 						</form>
-						<div className="flex items-center gap-2">
+						<div className="flex items-center gap-1 sm:gap-2">
 							<button
 								type="button"
 								disabled={safePage === pageCount - 1}
 								onClick={() => setPage(safePage + 1)}
 								aria-label="Next page"
-								className="rounded-md border border-white/25 px-3 py-2 text-sm font-bold text-white/80 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+								className="rounded-md border border-white/25 px-2 py-1.5 text-sm font-bold text-white/80 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent sm:px-3 sm:py-2"
 							>
 								<svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
 									<path d="M5 4l5 4-5 4" />
@@ -673,7 +673,7 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 								disabled={safePage === pageCount - 1}
 								onClick={() => setPage(pageCount - 1)}
 								aria-label="Last page"
-								className="rounded-md border border-white/25 px-3 py-2 text-sm font-bold text-white/80 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+								className="rounded-md border border-white/25 px-2 py-1.5 text-sm font-bold text-white/80 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent sm:px-3 sm:py-2"
 							>
 								<svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
 									<path d="M5 4l5 4-5 4" />

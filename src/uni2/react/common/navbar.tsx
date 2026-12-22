@@ -8,9 +8,17 @@ const ITEMS = [
 	{ key: "statistics", href: "/uni2/statistics", label: "Statistics" },
 ] as const;
 
-// The match-start splash monologue, kept verbatim.
-const SPLASH_TEXT =
-	"There must be some reason why you are standing here. Is it because you have some unyielding wish? Or do you just want to perpetrate violence? Whatever the case, you must eliminate the obstacles in your way.";
+// The match-start splash monologue, kept verbatim but pre-wrapped into
+// balanced lines so every breakpoint shows the same block.
+const SPLASH_LINES = [
+	"There must be some reason why you",
+	"are standing here. Is it because",
+	"you have some unyielding wish? Or",
+	"do you just want to perpetrate",
+	"violence? Whatever the case, you must",
+	"eliminate the obstacles in your way.",
+];
+const SPLASH_TEXT = SPLASH_LINES.join(" ");
 
 export function Uni2Navbar({
 	active,
@@ -28,22 +36,29 @@ export function Uni2Navbar({
 			: []),
 	];
 	return (
-		<nav className="mb-6 flex items-center gap-1 overflow-x-auto border-b border-white/15">
+		<nav className="mb-6 flex items-center gap-1 overflow-x-auto overflow-y-hidden border-b border-white/15">
 			<a
 				href="/uni2"
 				title={SPLASH_TEXT}
-				className="group relative mr-3 flex h-11 shrink-0 items-center px-1 sm:h-16"
+				className="group relative mr-3 flex h-10 shrink-0 items-center px-2 sm:h-14 sm:px-3"
 			>
 				{/* The splash monologue sits behind just the wordmark, kept as
-				    quiet (and as small) as it is in game. The logo box grows on
-				    wide screens so the whole line fits behind it. */}
+				    quiet (and as small) as it is in game. Font and box scale
+				    together at sm, so the line breaks stay identical. */}
 				<span
 					aria-hidden="true"
-					className="pointer-events-none absolute inset-0 flex select-none items-center text-justify text-[5px] leading-[1.15] text-white/20 [text-align-last:justify] sm:text-[8px]"
+					className="pointer-events-none absolute inset-0 flex select-none flex-col justify-center text-[5px] leading-[1.1] text-white/15 [-webkit-text-size-adjust:100%] [text-size-adjust:100%] sm:text-[8px]"
 				>
-					{SPLASH_TEXT}
+					{SPLASH_LINES.map((line) => (
+						<span
+							key={line}
+							className="block whitespace-nowrap text-justify [text-align-last:justify]"
+						>
+							{line}
+						</span>
+					))}
 				</span>
-				<span className="relative z-10 text-lg font-bold tracking-tight text-white sm:text-4xl">
+				<span className="relative z-10 text-lg font-bold tracking-tight text-white sm:text-3xl">
 					<span className="text-uni-accent">U</span>NI2{" "}
 					<span className="text-uni-accent">S</span>tats
 				</span>

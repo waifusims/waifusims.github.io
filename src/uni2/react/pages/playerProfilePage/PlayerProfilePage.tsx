@@ -747,13 +747,13 @@ export function PlayerProfilePage({ playerId }: { playerId: string }) {
 							className="sm:h-[184px] sm:w-[184px] w-[92px] h-[92px] max-w-full shrink-0 bg-white/10 object-cover"
 						/>
 					) : (
-						<div className="h-28 w-28 shrink-0 bg-white/10" />
+						<div className="h-[92px] w-[92px] shrink-0 bg-white/10 sm:h-[184px] sm:w-[184px]" />
 					)}
 					<div className="min-w-0 flex-1">
-						<h1 className="[overflow-wrap:anywhere] text-4xl font-bold tracking-tight">
+						<h1 className="[overflow-wrap:anywhere] text-2xl font-bold tracking-tight sm:text-4xl">
 							{displayName}
 							{personaNote && (
-								<span className="ml-2.5 text-xl font-normal text-white/55">
+								<span className="ml-2.5 text-base font-normal text-white/55 sm:text-xl">
 									({personaNote})
 								</span>
 							)}
@@ -766,11 +766,11 @@ export function PlayerProfilePage({ playerId }: { playerId: string }) {
 									aria-label="Steam profile"
 									className="ml-2.5 inline-flex align-middle text-white/70 transition-colors hover:text-white"
 								>
-									<SteamIcon className="h-6 w-6" />
+									<SteamIcon className="h-5 w-5 sm:h-6 sm:w-6" />
 								</a>
 							)}
 						</h1>
-						<p className="mt-1.5 flex items-center gap-1.5 text-xl font-semibold text-white">
+						<p className="mt-1.5 flex items-center gap-1.5 text-base font-semibold text-white sm:text-xl">
 							Player Ranking:{" "}
 							{playerRank !== null ? `#${playerRank}` : "Not placed"}
 							{playerRank !== null && (
@@ -781,9 +781,9 @@ export function PlayerProfilePage({ playerId }: { playerId: string }) {
 							)}
 						</p>
 						{overallTotals.matches > 0 && (
-							<p className="mt-1 flex items-baseline gap-2 text-base font-semibold text-white">
+							<p className="mt-1 flex items-baseline gap-2 text-sm font-semibold text-white sm:text-base">
 								{overallTotals.matches.toLocaleString()} games
-								<span className="text-sm font-normal text-white/70">
+								<span className="text-xs font-normal text-white/70 sm:text-sm">
 									{formatPercentage(overallTotals.wins, overallTotals.matches)} winrate
 								</span>
 							</p>
@@ -794,7 +794,7 @@ export function PlayerProfilePage({ playerId }: { playerId: string }) {
 							const m = prof?.m ?? [];
 							const hasMatch = m[0] > 0;
 							return (
-								<p className="mt-1 flex flex-col text-sm text-white">
+								<p className="mt-1 flex flex-col text-xs text-white sm:text-sm">
 									<span className="flex items-center gap-1.5">
 										Last online: {prof ? relative(now, prof.u) : "unknown"}
 										<InfoIcon

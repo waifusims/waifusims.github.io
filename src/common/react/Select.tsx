@@ -60,7 +60,7 @@ export function Select({ label, value, options, onChange, onClear }: SelectProps
 					/>
 					<span className="pointer-events-none flex min-w-0 flex-1 items-center gap-2 pl-3 text-white">
 						{current?.icon && (
-							<span className="flex h-6 w-6 shrink-0 items-center justify-center">
+							<span className="flex h-8 w-8 shrink-0 items-center justify-center">
 								{current.icon}
 							</span>
 						)}
