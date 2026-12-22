@@ -40,7 +40,7 @@ export function Uni2Navbar({
 			<a
 				href="/uni2"
 				title={SPLASH_TEXT}
-				className="group relative mr-3 flex h-10 shrink-0 items-center px-2 sm:h-14 sm:px-3"
+				className="group relative flex h-10 shrink-0 items-center px-2 sm:h-14 sm:px-3"
 			>
 				{/* The splash monologue sits behind just the wordmark, kept as
 				    quiet (and as small) as it is in game. Font and box scale

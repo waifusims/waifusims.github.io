@@ -312,7 +312,7 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 							active={selectedLeaderboardId === c.id}
 							onClick={() => selectView(c.id)}
 							icon={
-								<CharacterIcon characterId={c.id} className="h-7 w-7 rounded-full" />
+								<CharacterIcon characterId={c.id} className="h-6 w-6 rounded-full" />
 							}
 						>
 							{c.name}
@@ -487,7 +487,7 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 					<div className="overflow-x-auto">
 						<table className="w-max min-w-full border-collapse text-left">
 						<thead>
-							<tr className="border-b border-white/25 text-lg font-bold text-white">
+							<tr className="border-b border-white/25 text-base font-bold text-white sm:text-lg">
 								<th className="w-16 px-2 py-1.5 sm:px-4 sm:py-2.5">Rank</th>
 								<th className="px-2 py-1.5 sm:px-4 sm:py-2.5">Player</th>
 								{showChar && <th className="w-0 whitespace-nowrap px-2 py-1.5 sm:px-4 sm:py-2.5">Character</th>}
@@ -495,7 +495,7 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 								<th className="w-24 px-2 py-1.5 sm:px-4 sm:py-2.5 text-right">RIP</th>
 							</tr>
 						</thead>
-						<tbody className="text-base">
+						<tbody className="text-sm sm:text-base">
 							{pageRows.map((r, i) => {
 								return (
 								<tr
@@ -529,11 +529,11 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 																width={40}
 																height={40}
 																loading="lazy"
-																className="h-10 w-10 bg-black/30"
+																className="h-8 w-8 bg-black/30 sm:h-10 sm:w-10"
 															/>
 														) : (
-															<span className="flex h-10 w-10 items-center justify-center bg-black/30">
-																<SteamIcon className="h-5 w-5 text-white/40" />
+															<span className="flex h-8 w-8 items-center justify-center bg-black/30 sm:h-10 sm:w-10">
+																<SteamIcon className="h-4 w-4 text-white/40 sm:h-5 sm:w-5" />
 															</span>
 														)}
 													</a>
@@ -571,7 +571,7 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 												>
 													<CharacterIcon
 														characterId={r.char_id ?? characterIdFrom(r.char)}
-														className="h-10 w-10"
+														className="h-8 w-8 sm:h-10 sm:w-10"
 													/>
 													{r.char}
 												</a>
@@ -751,7 +751,7 @@ function LeaderboardSkeleton({ showChar }: { showChar: boolean }) {
 							</th>
 						</tr>
 					</thead>
-					<tbody className="text-base">
+					<tbody className="text-sm sm:text-base">
 						{Array.from({ length: 8 }).map((_, i) => (
 							<tr key={i} className="border-b border-white/10">
 								<td className="px-2 py-1.5 sm:px-4 sm:py-2.5">
@@ -761,7 +761,7 @@ function LeaderboardSkeleton({ showChar }: { showChar: boolean }) {
 									<div className="flex items-center gap-2.5">
 										<SkeletonBlock
 											radius={SkeletonBlockRadius.None}
-											className="h-10 w-10 shrink-0"
+											className="h-8 w-8 shrink-0 sm:h-10 sm:w-10"
 										/>
 										<SkeletonBlock className="h-6 w-40 max-w-full" />
 									</div>
@@ -771,7 +771,7 @@ function LeaderboardSkeleton({ showChar }: { showChar: boolean }) {
 										<div className="flex items-center gap-2">
 											<SkeletonBlock
 												radius={SkeletonBlockRadius.None}
-												className="h-10 w-10 shrink-0"
+												className="h-8 w-8 shrink-0 sm:h-10 sm:w-10"
 											/>
 											<SkeletonBlock className="h-6 w-16" />
 										</div>

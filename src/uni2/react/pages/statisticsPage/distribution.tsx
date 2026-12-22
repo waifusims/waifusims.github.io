@@ -544,7 +544,7 @@ function CharacterPopularity() {
 		irPlayers,
 	]);
 	return (
-		<section className="mb-6">
+		<section>
 			<div className="mb-3 flex flex-wrap items-center justify-between gap-3">
 				<h3 className="text-xl font-semibold">Character Popularity</h3>
 				<span className="inline-flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -554,7 +554,7 @@ function CharacterPopularity() {
 			<div className="overflow-x-auto">
 				<table className="w-max min-w-full border-collapse text-left">
 					<thead>
-						<tr className="border-b border-white/25 text-lg font-bold text-white">
+						<tr className="border-b border-white/25 text-base font-bold text-white sm:text-lg">
 							<SortTh
 								label="Character"
 								k="name"
@@ -598,7 +598,7 @@ function CharacterPopularity() {
 							    row fields stay in PopularityRow so they can return. */}
 						</tr>
 					</thead>
-					<tbody className="text-base">
+					<tbody className="text-sm sm:text-base">
 						{rows.map((p) => (
 							<tr key={p.id} className="border-b border-white/10 hover:bg-white/5">
 								<td className="whitespace-nowrap px-2 py-1.5 sm:px-4 sm:py-2">
@@ -608,7 +608,7 @@ function CharacterPopularity() {
 									>
 										<CharacterIcon
 											characterId={p.id}
-											className="h-10 w-10"
+											className="h-8 w-8 sm:h-10 sm:w-10"
 										/>
 										{p.name}
 									</a>
@@ -660,14 +660,14 @@ const ACTIVE_DEF =
 
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
 	return (
-		<div className="relative rounded-lg border border-white/15 bg-white/[0.03] px-4 py-3">
+		<div className="relative rounded-lg border border-white/15 bg-white/[0.03] px-3 py-2 sm:px-4 sm:py-3">
 			{hint && (
-				<span className="absolute right-3.5 top-3.5 flex">
+				<span className="absolute right-2.5 top-2.5 flex sm:right-3.5 sm:top-3.5">
 					<InfoIcon content={hint} label={`${label} explanation`} />
 				</span>
 			)}
-			<div className="pr-8 text-sm text-white/60">{label}</div>
-			<div className="mt-0.5 text-2xl font-semibold tabular-nums text-white">
+			<div className="pr-8 text-xs text-white/60 sm:text-sm">{label}</div>
+			<div className="mt-0.5 text-xl font-semibold tabular-nums text-white sm:text-2xl">
 				{value}
 			</div>
 		</div>
@@ -727,13 +727,13 @@ const STAT_LABELS = [
 
 function StatSkeleton({ label }: { label: string }) {
 	return (
-		<div className="relative rounded-lg border border-white/15 bg-white/[0.03] px-4 py-3">
-			<div className="invisible pr-8 text-sm">{label}</div>
-			<div className="invisible mt-0.5 text-2xl font-semibold tabular-nums">
+		<div className="relative rounded-lg border border-white/15 bg-white/[0.03] px-3 py-2 sm:px-4 sm:py-3">
+			<div className="invisible pr-8 text-xs sm:text-sm">{label}</div>
+			<div className="invisible mt-0.5 text-xl font-semibold tabular-nums sm:text-2xl">
 				0
 			</div>
-			<SkeletonBlock className="absolute left-4 top-3 h-5 w-20 max-w-[calc(100%-2rem)]" />
-			<SkeletonBlock className="absolute bottom-3 left-4 h-8 w-24 max-w-[calc(100%-2rem)]" />
+			<SkeletonBlock className="absolute left-3 top-2 h-4 w-16 max-w-[calc(100%-1.5rem)] sm:left-4 sm:top-3 sm:h-5 sm:w-20 sm:max-w-[calc(100%-2rem)]" />
+			<SkeletonBlock className="absolute bottom-2 left-3 h-7 w-20 max-w-[calc(100%-1.5rem)] sm:bottom-3 sm:left-4 sm:h-8 sm:w-24 sm:max-w-[calc(100%-2rem)]" />
 		</div>
 	);
 }
@@ -747,7 +747,7 @@ function StatisticsSkeleton() {
 			<div className="mb-2 flex justify-end">
 				<SkeletonBlock className="h-4 w-32" />
 			</div>
-			<div className="mb-6 grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 lg:grid-cols-6">
+			<div className="mb-6 grid grid-cols-2 gap-2 sm:gap-6 sm:grid-cols-3 lg:grid-cols-6">
 				{STAT_LABELS.map((label) => (
 					<StatSkeleton key={label} label={label} />
 				))}
@@ -803,7 +803,7 @@ function StatisticsSkeleton() {
 								</th>
 							</tr>
 						</thead>
-						<tbody className="text-base">
+						<tbody className="text-sm sm:text-base">
 							{Array.from({ length: 6 }).map((_, i) => (
 								<tr key={i} className="border-b border-white/10">
 									<td className="w-16 px-2 py-1.5 sm:px-4 sm:py-2">
@@ -813,7 +813,7 @@ function StatisticsSkeleton() {
 										<div className="flex items-center gap-2">
 											<SkeletonBlock
 												radius={SkeletonBlockRadius.None}
-												className="h-10 w-10 shrink-0"
+												className="h-8 w-8 shrink-0 sm:h-10 sm:w-10"
 											/>
 											<SkeletonBlock className="h-6 w-24" />
 										</div>
@@ -951,7 +951,7 @@ export function Uni2Statistics() {
 					<LastUpdated epoch={generatedAt} />
 				</div>
 				<div className="mb-6 flex flex-col gap-6">
-					<div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 lg:grid-cols-6">
+					<div className="grid grid-cols-2 gap-2 sm:gap-6 sm:grid-cols-3 lg:grid-cols-6">
 						<Stat label="Total Players" value={counts.playerbase.toLocaleString()} />
 						<Stat label="Total Character Rankings" value={counts.combos_pooled.toLocaleString()} />
 						<Stat label="IR Players" value={irPlayers.toLocaleString()} />
@@ -968,7 +968,7 @@ export function Uni2Statistics() {
 						/>
 					</div>
 					{ACTIVE_UI_ENABLED && active && (
-						<div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 lg:grid-cols-6">
+						<div className="grid grid-cols-2 gap-2 sm:gap-6 sm:grid-cols-3 lg:grid-cols-6">
 							<Stat label="Total Active Players" value={active.total.toLocaleString()} hint={ACTIVE_DEF} />
 							<Stat label="Active Character Rankings" value={Object.values(active.chars).reduce((a, b) => a + b, 0).toLocaleString()} />
 							<Stat label="Active IR Players" value={(active.ir ?? 0).toLocaleString()} />

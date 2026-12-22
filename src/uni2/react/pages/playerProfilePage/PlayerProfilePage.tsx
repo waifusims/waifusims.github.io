@@ -952,7 +952,7 @@ export function PlayerProfilePage({ playerId }: { playerId: string }) {
 												>
 													<CharacterIcon
 														characterId={charIdByName.get(r.board)}
-														className="h-10 w-10"
+														className="h-8 w-8 sm:h-10 sm:w-10"
 													/>
 													{r.board}
 												</a>
@@ -1087,7 +1087,7 @@ function ProfileSkeleton() {
 									<div className="flex items-center gap-2">
 										<SkeletonBlock
 											radius={SkeletonBlockRadius.None}
-											className="h-10 w-10 shrink-0"
+											className="h-8 w-8 shrink-0 sm:h-10 sm:w-10"
 										/>
 										<SkeletonBlock className="h-6 w-20" />
 									</div>
