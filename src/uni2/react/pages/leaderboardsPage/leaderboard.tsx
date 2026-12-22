@@ -92,9 +92,22 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 			offset(4),
 			flip({ padding: 8 }),
 			shift({ padding: 8 }),
+			// Width stays ours (the list is wider than the input), but the
+			// height must fit the space actually visible on the side the
+			// popover opens. The on-screen keyboard shrinks the visual
+			// viewport without resizing the layout viewport, so clamp to it.
 			size({
-				apply({ rects, elements }) {
-					elements.floating.style.width = `${rects.reference.width}px`;
+				padding: 8,
+				apply({ elements, placement, availableHeight }) {
+					const vh =
+						window.visualViewport?.height ?? window.innerHeight;
+					const ref = elements.reference.getBoundingClientRect();
+					const room =
+						placement.startsWith("top") ? ref.top : vh - ref.bottom;
+					elements.floating.style.maxHeight = `${Math.max(
+						96,
+						Math.min(availableHeight, room - 12),
+					)}px`;
 				},
 			}),
 		],
@@ -145,15 +158,6 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 				: (characterBoards.find((c) => c.id === selectedLeaderboardId) ?? overallBoard);
 
 	const showChar = selectedLeaderboardId === "player" || selectedLeaderboardId === "overall";
-
-	// Board label for the header line, e.g. "Player Rankings" or "Hyde".
-	const viewLabel =
-		selectedLeaderboardId === "player"
-			? "Player Rankings"
-			: selectedLeaderboardId === "overall"
-				? "All Character Rankings"
-				: (characterBoards.find((c) => c.id === selectedLeaderboardId)?.name ??
-					"Player Rankings");
 
 	// Percentile denominator depends on what the shown rank counts: a
 	// character-board rank counts that character's players; the Overall rank
@@ -276,12 +280,6 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 					<LastUpdated epoch={generatedAt} />
 				</div>
 
-				<p className="mb-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 text-sm text-white/60">
-					<span>
-						{viewLabel}: {allRows.length.toLocaleString()} rankings
-					</span>
-									</p>
-
 				<div className="mb-5 sm:hidden">
 					<Select
 						label="Board"
@@ -398,7 +396,7 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 											refs.setFloating(node);
 										}}
 										style={floatingStyles}
-										className="z-20 overflow-hidden rounded-md border border-white/20 bg-[#12131c] py-1 shadow-xl"
+										className="z-20 max-h-[60vh] w-[calc(100vw-2rem)] max-w-[420px] overflow-y-auto overscroll-contain rounded-md border border-white/20 bg-[#12131c] py-1 shadow-xl sm:w-[400px]"
 									>
 										{picks.map((r) => {
 											const info = nameOf(r.steamid, r.name);
@@ -417,7 +415,7 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 															setPage(0);
 															setSearchOpen(false);
 														}}
-														className="flex w-full items-center gap-2.5 px-2.5 py-2 text-left hover:bg-white/10"
+														className="flex min-h-11 w-full items-center gap-2.5 px-3 py-2 text-left hover:bg-white/10"
 													>
 														{r.avatar ? (
 															<img
@@ -468,12 +466,6 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 								);
 							})()}
 					</div>
-					{query.trim() !== "" && (
-						<span className="text-sm text-white/60">
-							{rows.length} / {allRows.length}
-						</span>
-					)}
-
 					<span className="ml-auto inline-flex items-center gap-2">
 						<ActivePlayersOnlyToggle on={activeTableOnly} onChange={setActiveTableOnly} />
 					</span>
