@@ -10,7 +10,7 @@ import { dirname, join } from "node:path";
 const OUT = "out";
 const shell = readFileSync(join(OUT, "404.html"));
 
-const paths = ["uni2", "uni2/leaderboards", "uni2/player", "uni2/statistics"];
+const paths = ["uni2", "uni2/rankings", "uni2/player", "uni2/statistics"];
 
 for (const p of paths) {
 	const file = join(OUT, `${p}.html`);

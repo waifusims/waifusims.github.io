@@ -29,6 +29,15 @@ import {
 import { viewToSlug, type BoardView } from "#src/uni2/domain/utils/slugs";
 import { ActivePlayersOnlyToggle } from "#src/uni2/react/common/ActivePlayersOnlyToggle";
 import { CharacterIcon } from "#src/uni2/react/common/CharacterIcon";
+import {
+	Table,
+	TableBody,
+	TableCell,
+	TableHead,
+	TableHeadRow,
+	TableHeaderCell,
+	TableRow,
+} from "#src/uni2/react/common/Table";
 import { Select, type SelectOption } from "#src/common/react/Select";
 
 const PAGE_SIZE = 50;
@@ -63,7 +72,7 @@ function ripOf(r: Row, view: BoardView, rip: RipData): number | null {
 	return entry.o?.[0] ?? null;
 }
 
-// The board comes from the route (/uni2/leaderboards/<slug>/) and initializes
+// The board comes from the route (/uni2/rankings/<slug>/) and initializes
 // the view synchronously — no load flicker. Chip clicks rewrite the path.
 export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView | null }) {
 	const {
@@ -119,7 +128,7 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 	// Virtual pages carry no prerendered metadata — the document title
 	// follows the board selected from the URL.
 	useEffect(() => {
-		document.title = "UNI2 Stats - Leaderboards";
+		document.title = "UNI2 Stats - Rankings";
 	}, [selectedLeaderboardId]);
 
 	function selectView(v: BoardView): void {
@@ -128,7 +137,7 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 		window.history.replaceState(
 			null,
 			"",
-			`/uni2/leaderboards?board=${viewToSlug(v)}`,
+			`/uni2/rankings?board=${viewToSlug(v)}`,
 		);
 	}
 
@@ -264,8 +273,8 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 	if (isLoading) {
 		return (
 			<div className="uni2-root">
+				<Uni2Navbar active="leaderboards" />
 				<Uni2Main>
-					<Uni2Navbar active="leaderboards" />
 					<LeaderboardSkeleton showChar={showChar} />
 				</Uni2Main>
 			</div>
@@ -274,15 +283,11 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 
 	return (
 		<div className="uni2-root">
+			<Uni2Navbar active="leaderboards" />
 			<Uni2Main>
-				<Uni2Navbar active="leaderboards" />
-				<div className="mb-2 flex justify-end text-xs text-white/60">
-					<LastUpdated epoch={generatedAt} />
-				</div>
-
 				<div className="mb-5 sm:hidden">
 					<Select
-						label="Board"
+						label="Rankings"
 						value={selectedLeaderboardId}
 						options={leaderboardSelectOptions}
 						onChange={selectBoard}
@@ -477,27 +482,27 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 					</p>
 				) : (
 					<div className="overflow-x-auto">
-						<table className="w-max min-w-full border-collapse text-left">
-						<thead>
-							<tr className="border-b border-white/25 text-base font-bold text-white sm:text-lg">
-								<th className="w-16 px-2 py-1.5 sm:px-4 sm:py-2.5">Rank</th>
-								<th className="px-2 py-1.5 sm:px-4 sm:py-2.5">Player</th>
-								{showChar && <th className="w-0 whitespace-nowrap px-2 py-1.5 sm:px-4 sm:py-2.5">Character</th>}
-								<th className="w-24 px-2 py-1.5 sm:px-4 sm:py-2.5 text-right">IR</th>
-								<th className="w-24 px-2 py-1.5 sm:px-4 sm:py-2.5 text-right">RIP</th>
-							</tr>
-						</thead>
-						<tbody className="text-sm sm:text-base">
+						<Table>
+						<TableHead>
+							<TableHeadRow>
+								<TableHeaderCell className="w-16">Rank</TableHeaderCell>
+								<TableHeaderCell>Player</TableHeaderCell>
+								{showChar && <TableHeaderCell className="w-0 whitespace-nowrap">Character</TableHeaderCell>}
+								<TableHeaderCell className="w-24 text-right">IR</TableHeaderCell>
+								<TableHeaderCell className="w-24 text-right">RIP</TableHeaderCell>
+							</TableHeadRow>
+						</TableHead>
+						<TableBody>
 							{pageRows.map((r, i) => {
 								return (
-								<tr
+								<TableRow
 									key={`${r.steamid}-${r.char_id ?? "none"}`}
-									className="border-b border-white/10 hover:bg-white/5"
+									className="hover:bg-white/5"
 								>
-									<td className="px-2 py-1.5 sm:px-4 sm:py-2.5 tabular-nums text-white">
+									<TableCell className="tabular-nums text-white">
 										{activeTableOnly ? safePage * PAGE_SIZE + i + 1 : r.rank}
-									</td>
-									<td className="px-2 py-1.5 sm:px-4 sm:py-2.5">
+									</TableCell>
+									<TableCell>
 										{(() => {
 											const { primary: resolved, note, playerId } = nameOf(
 												r.steamid,
@@ -553,12 +558,12 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 												</div>
 											);
 										})()}
-									</td>
+									</TableCell>
 									{showChar && (
-										<td className="w-0 whitespace-nowrap px-2 py-1.5 sm:px-4 sm:py-2.5">
+										<TableCell className="w-0 whitespace-nowrap">
 											{r.char ? (
 												<a
-													href={`/uni2/leaderboards?board=${r.char.toLowerCase()}`}
+													href={`/uni2/rankings?board=${r.char.toLowerCase()}`}
 													className="flex items-center gap-2 whitespace-nowrap hover:underline"
 												>
 													<CharacterIcon
@@ -572,13 +577,13 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 												// per-character row exists to attribute it.
 												<span className="text-white/50">Unknown</span>
 											)}
-										</td>
+										</TableCell>
 									)}
-									<td className="px-2 py-1.5 sm:px-4 sm:py-2.5 text-right font-semibold tabular-nums">
+									<TableCell className="text-right font-semibold tabular-nums">
 										{r.ripOnly ? "-" : r.ir.toLocaleString()}
-									</td>
-									<td
-										className={`px-2 py-1.5 sm:px-4 sm:py-2.5 text-right tabular-nums ${
+									</TableCell>
+									<TableCell
+										className={`text-right tabular-nums ${
 											r.ripOnly
 												? "font-semibold text-white"
 												: "font-semibold text-white/70"
@@ -588,12 +593,12 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 											const rip = ripOf(r, selectedLeaderboardId, ripData);
 											return rip === null ? "-" : rip.toLocaleString();
 										})()}
-									</td>
-								</tr>
+									</TableCell>
+								</TableRow>
 								);
 							})}
-						</tbody>
-					</table>
+						</TableBody>
+					</Table>
 					</div>
 				)}
 				{pageCount > 1 && (
@@ -675,24 +680,26 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 						</div>
 					</div>
 				)}
+				<div className="mt-6 flex justify-center text-xs text-white/60">
+					<LastUpdated epoch={generatedAt} />
+				</div>
 			</Uni2Main>
 		</div>
 	);
 }
 
-// Loading placeholder mirroring the board page: last-updated line, board
-// summary, chips, IR distribution, search row and the rankings table at its
-// real column widths and row height (square 40px avatar), plus the pager.
+// Loading placeholder mirroring the board page: the board picker, IR
+// distribution, search row and the rankings table at its real column widths
+// and row height (square avatar), plus the pager and last-updated line.
 function LeaderboardSkeleton({ showChar }: { showChar: boolean }) {
 	return (
 		<Skeleton>
-			<div className="mb-2 flex justify-end">
-				<SkeletonBlock className="h-4 w-32" />
+			{/* Mobile gets the Select, sm+ gets the chip row. */}
+			<div className="mb-5 flex items-center gap-2 sm:hidden">
+				<SkeletonBlock className="h-5 w-12" />
+				<SkeletonBlock radius={SkeletonBlockRadius.Medium} className="h-9 w-[200px]" />
 			</div>
-			<div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-				<SkeletonBlock className="h-5 w-56" />
-			</div>
-			<nav className="mb-5 flex flex-wrap gap-2">
+			<nav className="mb-5 hidden flex-wrap gap-2 sm:flex">
 				<SkeletonBlock radius={SkeletonBlockRadius.Full} className="h-9 w-[210px]" />
 				<SkeletonBlock radius={SkeletonBlockRadius.Full} className="h-9 w-[185px]" />
 				{/* A roster-sized set of chips (~27); the exact roster only matters
@@ -721,35 +728,35 @@ function LeaderboardSkeleton({ showChar }: { showChar: boolean }) {
 				)}
 			</div>
 			<div className="overflow-x-auto">
-				<table className="w-max min-w-full border-collapse text-left">
-					<thead>
-						<tr className="border-b border-white/25">
-							<th className="w-16 px-2 py-1.5 sm:px-4 sm:py-2.5">
+				<Table>
+					<TableHead>
+						<TableHeadRow>
+							<TableHeaderCell className="w-16">
 								<SkeletonBlock className="h-7 w-10" />
-							</th>
-							<th className="px-2 py-1.5 sm:px-4 sm:py-2.5">
+							</TableHeaderCell>
+							<TableHeaderCell>
 								<SkeletonBlock className="h-7 w-16" />
-							</th>
+							</TableHeaderCell>
 							{showChar && (
-								<th className="w-0 whitespace-nowrap px-2 py-1.5 sm:px-4 sm:py-2.5">
+								<TableHeaderCell className="w-0 whitespace-nowrap">
 									<SkeletonBlock className="h-7 w-20" />
-								</th>
+								</TableHeaderCell>
 							)}
-							<th className="w-24 px-2 py-1.5 sm:px-4 sm:py-2.5">
+							<TableHeaderCell className="w-24">
 								<SkeletonBlock className="ml-auto h-7 w-8" />
-							</th>
-							<th className="w-24 px-2 py-1.5 sm:px-4 sm:py-2.5">
+							</TableHeaderCell>
+							<TableHeaderCell className="w-24">
 								<SkeletonBlock className="ml-auto h-7 w-10" />
-							</th>
-						</tr>
-					</thead>
-					<tbody className="text-sm sm:text-base">
+							</TableHeaderCell>
+						</TableHeadRow>
+					</TableHead>
+					<TableBody>
 						{Array.from({ length: 8 }).map((_, i) => (
-							<tr key={i} className="border-b border-white/10">
-								<td className="px-2 py-1.5 sm:px-4 sm:py-2.5">
+							<TableRow key={i}>
+								<TableCell>
 									<SkeletonBlock className="h-6 w-8" />
-								</td>
-								<td className="px-2 py-1.5 sm:px-4 sm:py-2.5">
+								</TableCell>
+								<TableCell>
 									<div className="flex items-center gap-2.5">
 										<SkeletonBlock
 											radius={SkeletonBlockRadius.None}
@@ -757,9 +764,9 @@ function LeaderboardSkeleton({ showChar }: { showChar: boolean }) {
 										/>
 										<SkeletonBlock className="h-6 w-40 max-w-full" />
 									</div>
-								</td>
+								</TableCell>
 								{showChar && (
-									<td className="w-0 whitespace-nowrap px-2 py-1.5 sm:px-4 sm:py-2.5">
+									<TableCell className="w-0 whitespace-nowrap">
 										<div className="flex items-center gap-2">
 											<SkeletonBlock
 												radius={SkeletonBlockRadius.None}
@@ -767,33 +774,36 @@ function LeaderboardSkeleton({ showChar }: { showChar: boolean }) {
 											/>
 											<SkeletonBlock className="h-6 w-16" />
 										</div>
-									</td>
+									</TableCell>
 								)}
-								<td className="px-2 py-1.5 sm:px-4 sm:py-2.5">
+								<TableCell>
 									<SkeletonBlock className="ml-auto h-6 w-12" />
-								</td>
-								<td className="px-2 py-1.5 sm:px-4 sm:py-2.5">
+								</TableCell>
+								<TableCell>
 									<SkeletonBlock className="ml-auto h-6 w-20" />
-								</td>
-							</tr>
+								</TableCell>
+							</TableRow>
 						))}
-					</tbody>
-				</table>
+					</TableBody>
+				</Table>
 			</div>
-			<div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-				<div className="flex items-center gap-2">
-					<SkeletonBlock radius={SkeletonBlockRadius.Medium} className="h-[38px] w-[42px]" />
-					<SkeletonBlock radius={SkeletonBlockRadius.Medium} className="h-[38px] w-[42px]" />
+			<div className="mt-4 flex items-center justify-between gap-1 sm:gap-3">
+				<div className="flex items-center gap-1 sm:gap-2">
+					<SkeletonBlock radius={SkeletonBlockRadius.Medium} className="h-[34px] w-[34px] sm:h-[38px] sm:w-[42px]" />
+					<SkeletonBlock radius={SkeletonBlockRadius.Medium} className="h-[34px] w-[34px] sm:h-[38px] sm:w-[42px]" />
 				</div>
-				<div className="flex items-center gap-2">
-					<SkeletonBlock className="h-5 w-10" />
-					<SkeletonBlock radius={SkeletonBlockRadius.Medium} className="h-[34px] w-16" />
-					<SkeletonBlock className="h-5 w-12" />
+				<div className="flex items-center gap-1 sm:gap-2">
+					<SkeletonBlock className="h-4 w-8 sm:h-5 sm:w-10" />
+					<SkeletonBlock radius={SkeletonBlockRadius.Medium} className="h-6 w-10 sm:h-[34px] sm:w-16" />
+					<SkeletonBlock className="h-4 w-10 sm:h-5 sm:w-12" />
 				</div>
-				<div className="flex items-center gap-2">
-					<SkeletonBlock radius={SkeletonBlockRadius.Medium} className="h-[38px] w-[42px]" />
-					<SkeletonBlock radius={SkeletonBlockRadius.Medium} className="h-[38px] w-[42px]" />
+				<div className="flex items-center gap-1 sm:gap-2">
+					<SkeletonBlock radius={SkeletonBlockRadius.Medium} className="h-[34px] w-[34px] sm:h-[38px] sm:w-[42px]" />
+					<SkeletonBlock radius={SkeletonBlockRadius.Medium} className="h-[34px] w-[34px] sm:h-[38px] sm:w-[42px]" />
 				</div>
+			</div>
+			<div className="mt-6 flex justify-center">
+				<SkeletonBlock className="h-4 w-32" />
 			</div>
 		</Skeleton>
 	);

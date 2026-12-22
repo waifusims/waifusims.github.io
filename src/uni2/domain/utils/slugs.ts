@@ -1,4 +1,4 @@
-// Board path segments for /uni2/leaderboards/<slug>/. Pure module — imported
+// Board path segments for /uni2/rankings/<slug>/. Pure module — imported
 // by server pages (static route generation) as well as client code.
 
 import {
@@ -45,10 +45,3 @@ export function slugToTitle(slug: string): string {
 	return `UNI2 ${slugToLabel(slug)} IR Rankings`;
 }
 
-// Legacy ?board= query value from old /uni2/ir/?board= links -> path slug.
-export function legacyQueryToSlug(board: string | null): string {
-	if (board === "player") return "players";
-	if (!board || board === "overall") return "overall";
-	const id = characterIdFrom(board);
-	return id === undefined ? "overall" : viewToSlug(id);
-}

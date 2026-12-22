@@ -8,7 +8,6 @@ import { Uni2Statistics } from "#src/uni2/react/pages/statisticsPage/distributio
 import { Uni2Navbar } from "#src/uni2/react/common/navbar";
 import { Uni2Main } from "#src/uni2/react/common/page";
 import {
-	legacyQueryToSlug,
 	slugToView,
 	type BoardView,
 } from "#src/uni2/domain/utils/slugs";
@@ -22,9 +21,9 @@ const CASE_INSENSITIVE_ROUTES = new Set([
 // during render — no state + effect round-trip, so the first render already
 // returns the right view and nothing ever swaps.
 const PLAYER_PATH = /^\/uni2\/player\/([^/]+)\/?$/;
-const BOARD_PATH = /^\/uni2\/leaderboards\/([^/]+)\/?$/;
+const BOARD_PATH = /^\/uni2\/rankings\/([^/]+)\/?$/;
+const RANKINGS_PATH = /^\/uni2\/rankings\/?$/;
 const STATS_PATH = /^\/uni2\/statistics\/?$/;
-const LEGACY_LEADERBOARDS_PATH = /^\/uni2\/leaderboards\/?$/;
 
 type Route =
 	| { kind: "player"; id: string }
@@ -54,18 +53,17 @@ function resolveRoute(path: string, search: string): Route {
 	// /uni2/player with no id at all: explicit message, not a host 404.
 	if (/^\/uni2\/player\/?$/.test(path)) return { kind: "player-missing" };
 
-	// Legacy entry points resolve onto the same views.
-	// /uni2 and /uni2/leaderboards land on a board; ?board= picks it and the
+	// /uni2 and /uni2/rankings land on a board; ?board= picks it and the
 	// default applies when it is absent or unknown.
 	if (path === "/uni2" || path === "/uni2/") {
 		return { kind: "board", leaderboardId: null };
 	}
 
-	if (LEGACY_LEADERBOARDS_PATH.test(path)) {
-		const leaderboardIdParam = new URLSearchParams(search).get("board");
+	if (RANKINGS_PATH.test(path)) {
+		const board = new URLSearchParams(search).get("board");
 		return {
 			kind: "board",
-			leaderboardId: slugToView(legacyQueryToSlug(leaderboardIdParam)),
+			leaderboardId: board === null ? null : slugToView(board),
 		};
 	}
 
@@ -127,9 +125,9 @@ export default function NotFoundPage() {
 			void router.replace(lower);
 			return;
 		}
-		// Bare /uni2 collapses onto the leaderboards entry point.
+		// Bare /uni2 collapses onto the rankings entry point.
 		if (p === "/uni2" || p === "/uni2/") {
-			window.history.replaceState(null, "", "/uni2/leaderboards");
+			window.history.replaceState(null, "", "/uni2/rankings");
 			return;
 		}
 		const full = window.location.pathname + window.location.search;
@@ -139,7 +137,7 @@ export default function NotFoundPage() {
 		}
 		// Default titles for the virtual pages (profile overrides with its name).
 		if (route?.kind === "stats") document.title = "UNI2 Stats - Statistics";
-		else if (route?.kind === "board") document.title = "UNI2 Stats - Leaderboards";
+		else if (route?.kind === "board") document.title = "UNI2 Stats - Rankings";
 	}, [route, router]);
 
 	if (path && CASE_INSENSITIVE_ROUTES.has(path.toLowerCase())) {
@@ -166,8 +164,8 @@ export default function NotFoundPage() {
 	if (route?.kind === "player-missing") {
 		return (
 			<div className="uni2-root">
+				<Uni2Navbar active="player" playerHref="/uni2/player" />
 				<Uni2Main>
-					<Uni2Navbar active="player" playerHref="/uni2/player" />
 					<h1 className="text-2xl font-semibold text-white">Error</h1>
 					<p className="mt-2 text-base text-white">
 						No player ID provided in URL.
@@ -182,8 +180,8 @@ export default function NotFoundPage() {
 		if (path?.startsWith("/uni2")) {
 			return (
 				<div className="uni2-root">
+					<Uni2Navbar active="leaderboards" />
 					<main className="mx-auto max-w-[1440px] px-4 py-8">
-						<Uni2Navbar active="leaderboards" />
 						<h1 className="text-2xl font-semibold text-white">
 							404 - Page Not Found
 						</h1>

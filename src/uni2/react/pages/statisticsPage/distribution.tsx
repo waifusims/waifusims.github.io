@@ -28,6 +28,15 @@ import { ActivePlayersOnlyToggle } from "#src/uni2/react/common/ActivePlayersOnl
 import { Select } from "#src/common/react/Select";
 import { CharacterIcon } from "#src/uni2/react/common/CharacterIcon";
 import {
+	Table,
+	TableBody,
+	TableCell,
+	TableHead,
+	TableHeadRow,
+	TableHeaderCell,
+	TableRow,
+} from "#src/uni2/react/common/Table";
+import {
 	characterById,
 	characterIdFrom,
 	type CharacterId,
@@ -140,7 +149,7 @@ function DistTooltip({ active, payload, label, binWidth }: DistTooltipProps) {
 	);
 }
 
-const tick = { fontSize: 11, fill: "rgba(255,255,255,0.55)" };
+const tick = { fontSize: 10, fill: "rgba(255,255,255,0.55)" };
 const axisLine = { stroke: "rgba(255,255,255,0.3)" };
 
 function PercentileLegend({ color = "rgba(255,255,255,0.7)" }: { color?: string }) {
@@ -216,24 +225,10 @@ function Axes({ lo, hi }: { lo: number; hi: number }) {
 				tickLine={false}
 				axisLine={axisLine}
 			/>
-			<YAxis
-				yAxisId="left"
-				tickFormatter={(v: number | string) => `${Number(v)}%`}
-				tick={tick}
-				tickLine={false}
-				axisLine={false}
-				width={44}
-			/>
-			<YAxis
-				yAxisId="right"
-				orientation="right"
-				domain={[0, 100]}
-				tickFormatter={(v: number | string) => `${Number(v)}%`}
-				tick={tick}
-				tickLine={false}
-				axisLine={false}
-				width={44}
-			/>
+			{/* Scales only: the tooltip carries the values, so the axes need
+			    no gutter or labels of their own. */}
+			<YAxis yAxisId="left" hide />
+			<YAxis yAxisId="right" orientation="right" domain={[0, 100]} hide />
 		</>
 	);
 }
@@ -276,7 +271,7 @@ export function IrDistribution({
 				<ResponsiveContainer width="100%" height="100%">
 					<ComposedChart
 						data={chartData}
-						margin={{ top: 8, right: 8, bottom: 4, left: 0 }}
+						margin={{ top: 8, right: 0, bottom: 4, left: 0 }}
 					>
 						<Axes lo={lo} hi={hi} />
 						<Tooltip
@@ -382,7 +377,7 @@ function SortTh({
 }) {
 	const active = sort.key === k;
 	return (
-		<th
+		<TableHeaderCell
 			className={className}
 			aria-sort={active ? (sort.dir === 1 ? "ascending" : "descending") : "none"}
 		>
@@ -412,7 +407,7 @@ function SortTh({
 				</button>
 				{hint && <InfoIcon content={hint} label={`${label} explanation`} />}
 			</span>
-		</th>
+		</TableHeaderCell>
 	);
 }
 
@@ -552,22 +547,22 @@ function CharacterPopularity() {
 				</span>
 			</div>
 			<div className="overflow-x-auto">
-				<table className="w-max min-w-full border-collapse text-left">
-					<thead>
-						<tr className="border-b border-white/25 text-base font-bold text-white sm:text-lg">
+				<Table>
+					<TableHead>
+						<TableHeadRow>
 							<SortTh
 								label="Character"
 								k="name"
 								sort={sort}
 								setSort={setSort}
-								className="whitespace-nowrap px-2 py-1.5 sm:px-4 sm:py-2.5"
+								className="whitespace-nowrap"
 							/>
 							<SortTh
 								label="Players"
 								k="players"
 								sort={sort}
 								setSort={setSort}
-								className="w-64 px-2 py-1.5 sm:px-4 sm:py-2.5"
+								className="w-32 sm:w-48"
 								hint={
 									irOnly
 										? "Share of IR players who have a ranking on that character"
@@ -579,7 +574,7 @@ function CharacterPopularity() {
 								k="games"
 								sort={sort}
 								setSort={setSort}
-								className="w-64 px-2 py-1.5 sm:px-4 sm:py-2.5"
+								className="w-32 sm:w-48"
 								hint={
 									irOnly
 										? "Share of IR character rankings"
@@ -591,19 +586,19 @@ function CharacterPopularity() {
 								k="winrate"
 								sort={sort}
 								setSort={setSort}
-								className="w-40 px-2 py-1.5 sm:px-4 sm:py-2.5"
+								className="w-20 sm:w-28"
 								hint="Ranked wins out of ranked matches on that character"
 							/>
 							{/* Rankings and IR Rankings are hidden for now; their
 							    row fields stay in PopularityRow so they can return. */}
-						</tr>
-					</thead>
-					<tbody className="text-sm sm:text-base">
+						</TableHeadRow>
+					</TableHead>
+					<TableBody>
 						{rows.map((p) => (
-							<tr key={p.id} className="border-b border-white/10 hover:bg-white/5">
-								<td className="whitespace-nowrap px-2 py-1.5 sm:px-4 sm:py-2">
+							<TableRow key={p.id} className="hover:bg-white/5">
+								<TableCell className="whitespace-nowrap">
 									<a
-										href={`/uni2/leaderboards?board=${viewToSlug(p.id)}`}
+										href={`/uni2/rankings?board=${viewToSlug(p.id)}`}
 										className="flex items-center gap-2 whitespace-nowrap hover:underline"
 									>
 										<CharacterIcon
@@ -612,9 +607,9 @@ function CharacterPopularity() {
 										/>
 										{p.name}
 									</a>
-								</td>
-								<td className="w-64 px-2 py-1.5 sm:px-4 sm:py-2">
-									<div className="flex items-baseline justify-between gap-2 text-sm">
+								</TableCell>
+								<TableCell className="w-32 sm:w-48">
+									<div className="flex items-baseline justify-between gap-2 text-xs sm:text-sm">
 										<span className="tabular-nums text-white/50">
 											{p.players.toLocaleString()}
 										</span>
@@ -623,9 +618,9 @@ function CharacterPopularity() {
 										</span>
 									</div>
 									<ShareBar pct={p.playerPct} max={100} />
-								</td>
-								<td className="w-64 px-2 py-1.5 sm:px-4 sm:py-2">
-									<div className="flex items-baseline justify-between gap-2 text-sm">
+								</TableCell>
+								<TableCell className="w-32 sm:w-48">
+									<div className="flex items-baseline justify-between gap-2 text-xs sm:text-sm">
 										<span className="tabular-nums text-white/50">
 											{p.games.toLocaleString()}
 										</span>
@@ -634,22 +629,22 @@ function CharacterPopularity() {
 										</span>
 									</div>
 									<ShareBar pct={p.gamesPct} max={100} />
-								</td>
-								<td className="w-40 px-2 py-1.5 sm:px-4 sm:py-2">
+								</TableCell>
+								<TableCell className="w-20 sm:w-28">
 									{p.wins !== undefined ? (
-										<div className="text-right text-sm font-semibold tabular-nums text-white">
+										<div className="text-right text-xs font-semibold tabular-nums text-white sm:text-sm">
 											{formatPercentage(p.wins ?? 0, p.matches)}
 										</div>
 									) : (
-										<div className="text-right text-sm tabular-nums text-white/40">
+										<div className="text-right text-xs tabular-nums text-white/40 sm:text-sm">
 											--
 										</div>
 									)}
-								</td>
-							</tr>
+								</TableCell>
+							</TableRow>
 						))}
-					</tbody>
-				</table>
+					</TableBody>
+				</Table>
 			</div>
 		</section>
 	);
@@ -698,7 +693,7 @@ export function IrDistributionSkeleton({ height = 240 }: { height?: number }) {
 				)}
 			</div>
 			<div className="relative w-full" style={{ height }}>
-				<div className="absolute inset-y-1 left-11 right-11 flex items-end gap-1.5 border-b border-white/10">
+				<div className="absolute inset-y-1 left-0 right-0 flex items-end gap-1.5 border-b border-white/10">
 					{bars.map((h, i) => (
 						<SkeletonBlock
 							key={i}
@@ -738,15 +733,12 @@ function StatSkeleton({ label }: { label: string }) {
 	);
 }
 
-// Loading placeholder mirroring the statistics page: last-updated line, the
-// six stat cards, the distribution chart with its two pickers, and the
-// character popularity table at its real column widths and row geometry.
+// Loading placeholder mirroring the statistics page: the six stat cards, the
+// distribution chart with its two pickers, the character popularity table at
+// its real column widths and row geometry, and the last-updated line.
 function StatisticsSkeleton() {
 	return (
 		<Skeleton>
-			<div className="mb-2 flex justify-end">
-				<SkeletonBlock className="h-4 w-32" />
-			</div>
 			<div className="mb-6 grid grid-cols-2 gap-2 sm:gap-6 sm:grid-cols-3 lg:grid-cols-6">
 				{STAT_LABELS.map((label) => (
 					<StatSkeleton key={label} label={label} />
@@ -766,50 +758,46 @@ function StatisticsSkeleton() {
 					</div>
 				</div>
 			</section>
-			<section className="mb-6">
+			<section>
 				<div className="mb-3 flex flex-wrap items-center justify-between gap-3">
 					<SkeletonBlock className="h-7 w-48" />
 					<span className="inline-flex flex-wrap items-center gap-x-4 gap-y-2">
 						{ACTIVE_UI_ENABLED && (
 							<span className="inline-flex items-center gap-2">
 								<SkeletonBlock radius={SkeletonBlockRadius.Full} className="h-5 w-9" />
-								<SkeletonBlock className="h-4 w-28" />
+								<SkeletonBlock className="h-4 w-24" />
 							</span>
 						)}
-						<span className="inline-flex items-center gap-2">
-							<SkeletonBlock radius={SkeletonBlockRadius.Full} className="h-5 w-9" />
-							<SkeletonBlock className="h-4 w-24" />
-						</span>
 					</span>
 				</div>
 				<div className="overflow-x-auto">
-					<table className="w-max min-w-full border-collapse text-left">
-						<thead>
-							<tr className="border-b border-white/25">
-								<th className="w-16 px-2 py-1.5 sm:px-4 sm:py-2.5">
+					<Table>
+						<TableHead>
+							<TableHeadRow>
+								<TableHeaderCell className="w-16">
 									<SkeletonBlock className="ml-auto h-7 w-10" />
-								</th>
-								<th className="whitespace-nowrap px-2 py-1.5 sm:px-4 sm:py-2.5">
+								</TableHeaderCell>
+								<TableHeaderCell className="whitespace-nowrap">
 									<SkeletonBlock className="h-7 w-24" />
-								</th>
-								<th className="w-64 px-2 py-1.5 sm:px-4 sm:py-2.5">
+								</TableHeaderCell>
+								<TableHeaderCell className="w-32 sm:w-48">
 									<SkeletonBlock className="h-7 w-16" />
-								</th>
-								<th className="w-64 px-2 py-1.5 sm:px-4 sm:py-2.5">
+								</TableHeaderCell>
+								<TableHeaderCell className="w-32 sm:w-48">
 									<SkeletonBlock className="h-7 w-14" />
-								</th>
-								<th className="w-40 px-2 py-1.5 sm:px-4 sm:py-2.5">
+								</TableHeaderCell>
+								<TableHeaderCell className="w-20 sm:w-28">
 									<SkeletonBlock className="h-7 w-16" />
-								</th>
-							</tr>
-						</thead>
-						<tbody className="text-sm sm:text-base">
+								</TableHeaderCell>
+							</TableHeadRow>
+						</TableHead>
+						<TableBody>
 							{Array.from({ length: 6 }).map((_, i) => (
-								<tr key={i} className="border-b border-white/10">
-									<td className="w-16 px-2 py-1.5 sm:px-4 sm:py-2">
+								<TableRow key={i}>
+									<TableCell className="w-16">
 										<SkeletonBlock className="ml-auto h-6 w-12" />
-									</td>
-									<td className="whitespace-nowrap px-2 py-1.5 sm:px-4 sm:py-2">
+									</TableCell>
+									<TableCell className="whitespace-nowrap">
 										<div className="flex items-center gap-2">
 											<SkeletonBlock
 												radius={SkeletonBlockRadius.None}
@@ -817,33 +805,36 @@ function StatisticsSkeleton() {
 											/>
 											<SkeletonBlock className="h-6 w-24" />
 										</div>
-									</td>
-									<td className="w-64 px-2 py-1.5 sm:px-4 sm:py-2">
+									</TableCell>
+									<TableCell className="w-32 sm:w-48">
 										<div className="flex items-baseline justify-between gap-2">
 											<SkeletonBlock className="h-5 w-10" />
 											<SkeletonBlock className="h-5 w-12" />
 										</div>
 										<SkeletonBlock radius={SkeletonBlockRadius.Full} className="mt-1 h-1.5 w-full" />
-									</td>
-									<td className="w-64 px-2 py-1.5 sm:px-4 sm:py-2">
+									</TableCell>
+									<TableCell className="w-32 sm:w-48">
 										<div className="flex items-baseline justify-between gap-2">
 											<SkeletonBlock className="h-5 w-10" />
 											<SkeletonBlock className="h-5 w-12" />
 										</div>
 										<SkeletonBlock radius={SkeletonBlockRadius.Full} className="mt-1 h-1.5 w-full" />
-									</td>
-									<td className="w-40 px-2 py-1.5 sm:px-4 sm:py-2">
+									</TableCell>
+									<TableCell className="w-20 sm:w-28">
 										<div className="flex items-baseline justify-between gap-2">
 											<SkeletonBlock className="h-5 w-10" />
 											<SkeletonBlock className="h-5 w-12" />
 										</div>
-									</td>
-								</tr>
+									</TableCell>
+								</TableRow>
 							))}
-						</tbody>
-					</table>
+						</TableBody>
+					</Table>
 				</div>
 			</section>
+			<div className="mt-6 flex justify-center">
+				<SkeletonBlock className="h-4 w-32" />
+			</div>
 		</Skeleton>
 	);
 }
@@ -860,8 +851,8 @@ export function Uni2Statistics() {
 	if (stats.isLoading) {
 		return (
 			<div className="uni2-root">
+				<Uni2Navbar active="statistics" />
 				<Uni2Main>
-					<Uni2Navbar active="statistics" />
 					<StatisticsSkeleton />
 				</Uni2Main>
 			</div>
@@ -945,11 +936,8 @@ export function Uni2Statistics() {
 
 	return (
 		<div className="uni2-root">
+			<Uni2Navbar active="statistics" />
 			<Uni2Main>
-				<Uni2Navbar active="statistics" />
-				<div className="mb-2 flex justify-end text-xs text-white/60">
-					<LastUpdated epoch={generatedAt} />
-				</div>
 				<div className="mb-6 flex flex-col gap-6">
 					<div className="grid grid-cols-2 gap-2 sm:gap-6 sm:grid-cols-3 lg:grid-cols-6">
 						<Stat label="Total Players" value={counts.playerbase.toLocaleString()} />
@@ -1002,7 +990,7 @@ export function Uni2Statistics() {
 									<ComposedChart
 										key={`${primary}-${compare}`}
 										data={chartData}
-										margin={{ top: 8, right: 8, bottom: 4, left: 0 }}
+										margin={{ top: 8, right: 0, bottom: 4, left: 0 }}
 										barCategoryGap="15%"
 									>
 										<Axes lo={lo} hi={hi} />
@@ -1080,6 +1068,9 @@ export function Uni2Statistics() {
 				</section>
 
 				<CharacterPopularity />
+				<div className="mt-6 flex justify-center text-xs text-white/60">
+					<LastUpdated epoch={generatedAt} />
+				</div>
 			</Uni2Main>
 		</div>
 	);

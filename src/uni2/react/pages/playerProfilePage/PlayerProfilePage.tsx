@@ -23,6 +23,15 @@ import { Skeleton, SkeletonBlock, SkeletonBlockRadius } from "#src/common/react/
 import { formatPercentage } from "#src/common/utils/percentageUtils";
 import { InfoIcon } from "#src/common/react/InfoIcon";
 import { CharacterIcon } from "#src/uni2/react/common/CharacterIcon";
+import {
+	Table,
+	TableBody,
+	TableCell,
+	TableHead,
+	TableHeadRow,
+	TableHeaderCell,
+	TableRow,
+} from "#src/uni2/react/common/Table";
 
 // Once-a-minute clock for relative labels (derived during render).
 function useNow(): number {
@@ -134,8 +143,7 @@ function SortTh({
 }) {
 	const active = sort.key === k;
 	return (
-		<th
-			scope="col"
+		<TableHeaderCell
 			aria-sort={
 				active ? (sort.dir === 1 ? "ascending" : "descending") : "none"
 			}
@@ -167,7 +175,7 @@ function SortTh({
 					/>
 				</svg>
 			</button>
-		</th>
+		</TableHeaderCell>
 	);
 }
 
@@ -588,11 +596,11 @@ export function PlayerProfilePage({ playerId }: { playerId: string }) {
 	if (isLoading) {
 		return (
 			<div className="uni2-root">
+				<Uni2Navbar
+					active="player"
+					playerHref={playerId ? `/uni2/player?id=${playerId}` : "/uni2/player"}
+				/>
 				<Uni2Main>
-					<Uni2Navbar
-						active="player"
-						playerHref={playerId ? `/uni2/player?id=${playerId}` : "/uni2/player"}
-					/>
 					<ProfileSkeleton />
 				</Uni2Main>
 			</div>
@@ -602,8 +610,8 @@ export function PlayerProfilePage({ playerId }: { playerId: string }) {
 	if (!playerId) {
 		return (
 			<div className="uni2-root">
+				<Uni2Navbar active="player" playerHref={`/uni2/player?id=${playerId}`} />
 				<Uni2Main>
-					<Uni2Navbar active="player" playerHref={`/uni2/player?id=${playerId}`} />
 					<PlayerErrorBody message="No player ID provided in URL." />
 				</Uni2Main>
 			</div>
@@ -613,8 +621,8 @@ export function PlayerProfilePage({ playerId }: { playerId: string }) {
 	if (!resolution) {
 		return (
 			<div className="uni2-root">
+				<Uni2Navbar active="player" playerHref={`/uni2/player?id=${playerId}`} />
 				<Uni2Main>
-					<Uni2Navbar active="player" playerHref={`/uni2/player?id=${playerId}`} />
 					<PlayerErrorBody message={`Could not find a player with ID "${playerId}".`} />
 				</Uni2Main>
 			</div>
@@ -633,11 +641,11 @@ export function PlayerProfilePage({ playerId }: { playerId: string }) {
 	if (sids.length === 0) {
 		return (
 			<div className="uni2-root">
+				<Uni2Navbar
+					active="player"
+					playerHref={`/uni2/player?id=${encodeURIComponent(playerId)}`}
+				/>
 				<Uni2Main>
-					<Uni2Navbar
-						active="player"
-						playerHref={`/uni2/player?id=${encodeURIComponent(playerId)}`}
-					/>
 					<PlayerErrorBody message={`Could not find a player with ID "${playerId}".`} />
 				</Uni2Main>
 			</div>
@@ -734,11 +742,8 @@ export function PlayerProfilePage({ playerId }: { playerId: string }) {
 
 	return (
 		<div className="uni2-root">
+			<Uni2Navbar active="player" playerHref={`/uni2/player?id=${playerId}`} />
 			<Uni2Main>
-				<Uni2Navbar active="player" playerHref={`/uni2/player?id=${playerId}`} />
-				<div className="mb-2 flex justify-end text-xs text-white/60">
-					<LastUpdated epoch={generatedAt} />
-				</div>
 				<header className="mb-8 flex flex-wrap items-center gap-5">
 					{headerAvatar ? (
 						<img
@@ -867,31 +872,28 @@ export function PlayerProfilePage({ playerId }: { playerId: string }) {
 					</p>
 				) : (
 					<div className="overflow-x-auto">
-						<table
-						className={`w-max min-w-full border-collapse text-left ${showGameColumns ? "" : "hide-stat-cols"}`}
-					>
-						<thead>
-							<tr className="border-b border-white/25 text-lg font-bold text-white">
+						<Table className={showGameColumns ? "" : "hide-stat-cols"}>
+						<TableHead>
+							<TableHeadRow>
 								<SortTh
 									label="Character"
 									k="character"
 									sort={sort}
 									setSort={setSort}
-									className="px-2 py-1.5 sm:px-4 sm:py-2.5"
 								/>
 								<SortTh
 									label="Overall Rank"
 									k="overallRank"
 									sort={sort}
 									setSort={setSort}
-									className="w-40 whitespace-nowrap px-2 py-1.5 text-right sm:px-4 sm:py-2.5"
+									className="w-28 text-right"
 								/>
 								<SortTh
 									label="Character Rank"
 									k="characterRank"
 									sort={sort}
 									setSort={setSort}
-									className="w-40 whitespace-nowrap px-2 py-1.5 text-right sm:px-4 sm:py-2.5"
+									className="w-28 text-right"
 								/>
 								{sids.length > 1 && (
 									<SortTh
@@ -899,7 +901,7 @@ export function PlayerProfilePage({ playerId }: { playerId: string }) {
 										k="account"
 										sort={sort}
 										setSort={setSort}
-										className="w-44 px-2 py-1.5 sm:px-4 sm:py-2.5"
+										className="w-32"
 									/>
 								)}
 								<SortTh
@@ -907,39 +909,39 @@ export function PlayerProfilePage({ playerId }: { playerId: string }) {
 									k="ir"
 									sort={sort}
 									setSort={setSort}
-									className="w-24 px-2 py-1.5 text-right sm:px-4 sm:py-2.5"
+									className="w-20 text-right"
 								/>
 								<SortTh
 									label="RIP"
 									k="rip"
 									sort={sort}
 									setSort={setSort}
-									className="w-24 px-2 py-1.5 text-right sm:px-4 sm:py-2.5"
+									className="w-20 text-right"
 								/>
 								<SortTh
 									label="Games"
 									k="games"
 									sort={sort}
 									setSort={setSort}
-									className="w-24 px-2 py-1.5 text-right sm:px-4 sm:py-2.5"
+									className="w-20 text-right"
 								/>
 								<SortTh
 									label="Winrate"
 									k="winrate"
 									sort={sort}
 									setSort={setSort}
-									className="w-24 px-2 py-1.5 text-right sm:px-4 sm:py-2.5"
+									className="w-20 text-right"
 								/>
-							</tr>
-						</thead>
-						<tbody className="text-base">
+							</TableHeadRow>
+						</TableHead>
+						<TableBody>
 							{tableRows.map(({ overallRank, charPlayers, matches, wins, ...r }, i) => {
 								return (
-									<tr
+									<TableRow
 										key={`${r.steamid}-${r.board}-${i}`}
-										className="border-b border-white/10 hover:bg-white/5"
+										className="hover:bg-white/5"
 									>
-										<td className="whitespace-nowrap px-2 py-1.5 sm:px-4 sm:py-2.5">
+										<TableCell className="whitespace-nowrap">
 											{r.board === "Player Rankings" ? (
 												<span className="text-white">
 													Player Rankings
@@ -947,7 +949,7 @@ export function PlayerProfilePage({ playerId }: { playerId: string }) {
 												</span>
 											) : (
 												<a
-													href={`/uni2/leaderboards?board=${r.board.toLowerCase()}`}
+													href={`/uni2/rankings?board=${r.board.toLowerCase()}`}
 													className="flex items-center gap-2 whitespace-nowrap hover:underline"
 												>
 													<CharacterIcon
@@ -957,8 +959,8 @@ export function PlayerProfilePage({ playerId }: { playerId: string }) {
 													{r.board}
 												</a>
 											)}
-										</td>
-										<td className="px-2 py-1.5 sm:px-4 sm:py-2.5 text-right font-semibold tabular-nums">
+										</TableCell>
+										<TableCell className="text-right font-semibold tabular-nums">
 											{overallRank !== null ? (
 												<span className="inline-flex items-center gap-1.5">
 													{overallRank}
@@ -970,8 +972,8 @@ export function PlayerProfilePage({ playerId }: { playerId: string }) {
 											) : (
 												"-"
 											)}
-										</td>
-										<td className="px-2 py-1.5 sm:px-4 sm:py-2.5 text-right font-semibold tabular-nums">
+										</TableCell>
+										<TableCell className="text-right font-semibold tabular-nums">
 											{charPlayers !== null ? (
 												<span className="inline-flex items-center gap-1.5">
 													{r.rank}
@@ -983,25 +985,25 @@ export function PlayerProfilePage({ playerId }: { playerId: string }) {
 											) : (
 												r.rank
 											)}
-										</td>
+										</TableCell>
 										{sids.length > 1 && (
-											<td className="px-2 py-1.5 sm:px-4 sm:py-2.5 text-sm text-white/60">
+											<TableCell className="text-xs text-white/60 sm:text-sm">
 												{r.accountName}
-											</td>
+											</TableCell>
 										)}
-										<td className="px-2 py-1.5 sm:px-4 sm:py-2.5 text-right font-semibold tabular-nums">
+										<TableCell className="text-right font-semibold tabular-nums">
 											{r.ripOnly ? "-" : r.ir.toLocaleString()}
-										</td>
-										<td
-											className={`px-2 py-1.5 sm:px-4 sm:py-2.5 text-right tabular-nums ${
+										</TableCell>
+										<TableCell
+											className={`text-right tabular-nums ${
 												r.ripOnly
 													? "font-semibold text-white"
 													: "font-semibold text-white/70"
 											}`}
 										>
 											{r.rip != null ? r.rip.toLocaleString() : "-"}
-										</td>
-										<td className="px-2 py-1.5 sm:px-4 sm:py-2.5 text-right font-semibold tabular-nums">
+										</TableCell>
+										<TableCell className="text-right font-semibold tabular-nums">
 											{matches !== null ? (
 												<span className="inline-flex items-center gap-1.5">
 													{matches.toLocaleString()}
@@ -1009,81 +1011,81 @@ export function PlayerProfilePage({ playerId }: { playerId: string }) {
 											) : (
 												"-"
 											)}
-										</td>
-										<td className="px-2 py-1.5 sm:px-4 sm:py-2.5 text-right font-semibold tabular-nums">
+										</TableCell>
+										<TableCell className="text-right font-semibold tabular-nums">
 											{formatPercentage(wins ?? 0, matches)}
-										</td>
-									</tr>
+										</TableCell>
+									</TableRow>
 								);
 							})}
-						</tbody>
-					</table>
+						</TableBody>
+					</Table>
 					</div>
 				)}
+				<div className="mt-6 flex justify-center text-xs text-white/60">
+					<LastUpdated epoch={generatedAt} />
+				</div>
 			</Uni2Main>
 		</div>
 	);
 }
 
-// Loading placeholder mirroring the profile: the last-updated line, the
-// avatar/name header, and the Character Rankings table at its real column
-// widths and row height (square 40px character icons). The navbar above is
-// the real one.
+// Loading placeholder mirroring the profile: the avatar/name header, the
+// Character Rankings table at its real column widths and row height (square
+// character icons), and the last-updated line. The navbar above is the real
+// one.
 function ProfileSkeleton() {
 	return (
 		<Skeleton>
-			<div className="mb-2 flex justify-end">
-				<SkeletonBlock className="h-4 w-32" />
-			</div>
 			<header className="mb-8 flex flex-wrap items-center gap-5">
 				<SkeletonBlock
 					radius={SkeletonBlockRadius.None}
-					className="h-[184px] w-[184px] max-w-full shrink-0"
+					className="h-[92px] w-[92px] max-w-full shrink-0 sm:h-[184px] sm:w-[184px]"
 				/>
 				<div className="min-w-0 flex-1">
-					<SkeletonBlock className="h-10 w-64 max-w-full" />
-					<SkeletonBlock className="mt-1.5 h-7 w-44" />
-					<SkeletonBlock className="mt-1 h-6 w-56" />
+					<SkeletonBlock className="h-8 w-48 max-w-full sm:h-10 sm:w-64" />
+					<SkeletonBlock className="mt-1.5 h-6 w-36 sm:h-7 sm:w-44" />
+					<SkeletonBlock className="mt-1 h-5 w-44 sm:h-6 sm:w-56" />
 					{ACTIVE_UI_ENABLED && (
 						<div className="mt-1 flex flex-col">
-							<SkeletonBlock className="h-5 w-52" />
-							<SkeletonBlock className="h-5 w-56" />
+							<SkeletonBlock className="h-4 w-44 sm:h-5 sm:w-52" />
+							<SkeletonBlock className="h-4 w-48 sm:h-5 sm:w-56" />
 						</div>
 					)}
 				</div>
 			</header>
 			<SkeletonBlock className="mb-3 h-7 w-44" />
 			<div className="overflow-x-auto">
-				<table className="w-max min-w-full border-collapse text-left">
-					<thead>
-						<tr className="border-b border-white/25">
-							<th className="px-2 py-1.5 sm:px-4 sm:py-2.5">
+				<Table>
+					<TableHead>
+						<TableHeadRow>
+							<TableHeaderCell>
 								<SkeletonBlock className="h-7 w-24" />
-							</th>
-							<th className="w-40 whitespace-nowrap px-2 py-1.5 sm:px-4 sm:py-2.5">
+							</TableHeaderCell>
+							<TableHeaderCell className="w-28">
 								<SkeletonBlock className="ml-auto h-7 w-24" />
-							</th>
-							<th className="w-40 whitespace-nowrap px-2 py-1.5 sm:px-4 sm:py-2.5">
+							</TableHeaderCell>
+							<TableHeaderCell className="w-28">
 								<SkeletonBlock className="ml-auto h-7 w-28" />
-							</th>
-							<th className="w-24 px-2 py-1.5 sm:px-4 sm:py-2.5">
+							</TableHeaderCell>
+							<TableHeaderCell className="w-20">
 								<SkeletonBlock className="ml-auto h-7 w-8" />
-							</th>
-							<th className="w-24 px-2 py-1.5 sm:px-4 sm:py-2.5">
+							</TableHeaderCell>
+							<TableHeaderCell className="w-20">
 								<SkeletonBlock className="ml-auto h-7 w-10" />
-							</th>
-							<th className="w-24 px-2 py-1.5 sm:px-4 sm:py-2.5">
+							</TableHeaderCell>
+							<TableHeaderCell className="w-20">
 								<SkeletonBlock className="ml-auto h-7 w-14" />
-							</th>
-							<th className="w-24 px-2 py-1.5 sm:px-4 sm:py-2.5">
+							</TableHeaderCell>
+							<TableHeaderCell className="w-20">
 								<SkeletonBlock className="ml-auto h-7 w-16" />
-							</th>
-						</tr>
-					</thead>
-					<tbody className="text-base">
+							</TableHeaderCell>
+						</TableHeadRow>
+					</TableHead>
+					<TableBody>
 						{Array.from({ length: 6 }).map((_, i) => (
-							<tr key={i} className="border-b border-white/10">
-								<td className="whitespace-nowrap px-2 py-1.5 sm:px-4 sm:py-2.5">
+							<TableRow key={i}>
+								<TableCell className="whitespace-nowrap">
 									<div className="flex items-center gap-2">
 										<SkeletonBlock
 											radius={SkeletonBlockRadius.None}
@@ -1091,29 +1093,32 @@ function ProfileSkeleton() {
 										/>
 										<SkeletonBlock className="h-6 w-20" />
 									</div>
-								</td>
-								<td className="px-2 py-1.5 sm:px-4 sm:py-2.5">
+								</TableCell>
+								<TableCell>
 									<SkeletonBlock className="ml-auto h-6 w-12" />
-								</td>
-								<td className="px-2 py-1.5 sm:px-4 sm:py-2.5">
+								</TableCell>
+								<TableCell>
 									<SkeletonBlock className="ml-auto h-6 w-14" />
-								</td>
-								<td className="px-2 py-1.5 sm:px-4 sm:py-2.5">
+								</TableCell>
+								<TableCell>
 									<SkeletonBlock className="ml-auto h-6 w-12" />
-								</td>
-								<td className="px-2 py-1.5 sm:px-4 sm:py-2.5">
+								</TableCell>
+								<TableCell>
 									<SkeletonBlock className="ml-auto h-6 w-20" />
-								</td>
-								<td className="px-2 py-1.5 sm:px-4 sm:py-2.5">
+								</TableCell>
+								<TableCell>
 									<SkeletonBlock className="ml-auto h-6 w-12" />
-								</td>
-								<td className="px-2 py-1.5 sm:px-4 sm:py-2.5">
+								</TableCell>
+								<TableCell>
 									<SkeletonBlock className="ml-auto h-6 w-12" />
-								</td>
-							</tr>
+								</TableCell>
+							</TableRow>
 						))}
-					</tbody>
-				</table>
+					</TableBody>
+				</Table>
+			</div>
+			<div className="mt-6 flex justify-center">
+				<SkeletonBlock className="h-4 w-32" />
 			</div>
 		</Skeleton>
 	);

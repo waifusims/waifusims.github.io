@@ -114,7 +114,7 @@ export function Tooltip({
 						style={floatingStyles}
 						{...getFloatingProps()}
 						role="tooltip"
-						className="z-50 w-max max-w-[calc(100vw-1rem)] rounded-md border border-white/20 bg-[#12131c] px-2.5 py-1.5 text-left font-sans text-sm font-normal normal-case tracking-normal text-white shadow-lg"
+						className="z-50 w-max max-w-[calc(100vw-1rem)] rounded-md border border-white/20 bg-[#12131c] px-2.5 py-1.5 text-left font-sans text-sm font-normal normal-case tracking-normal text-white text-balance shadow-lg"
 					>
 						{content}
 						<FloatingArrow
