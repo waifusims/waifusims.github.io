@@ -264,7 +264,10 @@ export function CharacterPage({ characterId }: { characterId: CharacterId }) {
 					<div className="mb-3 flex">
 						<ActivePlayersOnlyToggle
 							on={activeTableOnly}
-							onChange={setActiveTableOnly}
+							onChange={(v) => {
+								setActiveTableOnly(v);
+								setPage(0);
+							}}
 							disabled={!canFilterActive}
 						/>
 					</div>
@@ -284,7 +287,7 @@ export function CharacterPage({ characterId }: { characterId: CharacterId }) {
 									</TableHeadRow>
 								</TableHead>
 								<TableBody>
-									{pageRows.map((r) => {
+									{pageRows.map((r, i) => {
 										const info = nameOf(r.steamid, r.name);
 										const primary = info.primary || r.name || r.steamid;
 										return (
@@ -293,7 +296,7 @@ export function CharacterPage({ characterId }: { characterId: CharacterId }) {
 												className="hover:bg-white/5"
 											>
 												<TableCell className="tabular-nums text-white">
-													{r.rank}
+													{activeTableOnly ? safePage * PAGE_SIZE + i + 1 : r.rank}
 												</TableCell>
 												<TableCell>
 													<a
