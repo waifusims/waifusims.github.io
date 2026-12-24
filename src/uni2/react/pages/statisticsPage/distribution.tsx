@@ -26,6 +26,7 @@ import { InfoIcon } from "#src/common/react/InfoIcon";
 import { ActivePlayersOnlyToggle } from "#src/uni2/react/common/ActivePlayersOnlyToggle";
 import { ToggleSwitch } from "#src/common/react/ToggleSwitch";
 import { Select } from "#src/common/react/Select";
+import { Chip } from "#src/common/react/Chip";
 import { CharacterIcon } from "#src/uni2/react/common/CharacterIcon";
 import {
 	Table,
@@ -64,7 +65,44 @@ const CHAR_COLORS = [
 
 // Fixed histogram geometry, precomputed by the transform (step 2) and read
 // from the dataset hook by each view.
-type HistogramGeometry = Pick<IrHistogram, "lo" | "width" | "count">;
+export type HistogramGeometry = Pick<IrHistogram, "lo" | "width" | "count">;
+
+export type RatingMode = "ir" | "rip";
+
+// Build a fixed-bin histogram from raw rating values (used for RIP, which
+// has no precomputed histogram in the published dataset).
+export function histogramCounts(values: number[], geometry: HistogramGeometry): number[] {
+	const { lo, width, count } = geometry;
+	const counts = new Array<number>(count).fill(0);
+	for (const v of values) {
+		const idx = Math.min(count - 1, Math.max(0, Math.floor((v - lo) / width)));
+		counts[idx]++;
+	}
+	return counts;
+}
+
+export function buildRatingHistogram(values: number[]): {
+	geometry: HistogramGeometry;
+	counts: number[];
+} {
+	if (values.length === 0) {
+		return { geometry: { lo: 0, width: 1, count: 1 }, counts: [0] };
+	}
+	let max = 0;
+	for (const v of values) if (v > max) max = v;
+	const raw = max / 50;
+	const mag = 10 ** Math.floor(Math.log10(Math.max(raw, 1)));
+	let width = mag;
+	for (const s of [1, 2, 2.5, 5, 10]) {
+		if (mag * s >= raw) {
+			width = mag * s;
+			break;
+		}
+	}
+	const lo = 0;
+	const count = Math.max(1, Math.floor(max / width) + 1);
+	return { geometry: { lo, width, count }, counts: histogramCounts(values, { lo, width, count }) };
+}
 
 // Share of the series in each bin (%) plus the cumulative percentile from
 // the low end (%), both normalized by that series' own population.
@@ -84,6 +122,7 @@ function seriesStats(counts: number[]): { pct: number[]; cum: number[] } {
 interface DistTooltipProps {
 	active?: boolean;
 	binWidth: number;
+	ratingLabel: string;
 	payload?: ReadonlyArray<{
 		dataKey?: string | number;
 		name?: string;
@@ -95,7 +134,7 @@ interface DistTooltipProps {
 	label?: number | string;
 }
 
-function DistTooltip({ active, payload, label, binWidth }: DistTooltipProps) {
+function DistTooltip({ active, payload, label, binWidth, ratingLabel }: DistTooltipProps) {
 	if (!active || !payload || payload.length === 0) return null;
 	// The x axis carries bin centers; the label shows the bin's left edge.
 	const edge = Number(label) - binWidth / 2;
@@ -111,7 +150,7 @@ function DistTooltip({ active, payload, label, binWidth }: DistTooltipProps) {
 	return (
 		<div className="rounded-md border border-white/20 bg-[#12131c] px-3 py-2 text-xs shadow-lg">
 			<div className="mb-1 font-bold text-white">
-				{edge.toLocaleString()} - {(edge + binWidth).toLocaleString()} IR
+				{edge.toLocaleString()} - {(edge + binWidth).toLocaleString()} {ratingLabel}
 			</div>
 			{bars.map((p) => {
 				const k = String(p.dataKey ?? "");
@@ -234,18 +273,21 @@ function Axes({ lo, hi }: { lo: number; hi: number }) {
 	);
 }
 
-// Single view for leaderboard pages: the IR spread of the board being
-// viewed. No controls here — character comparisons live on /uni2/statistics.
-export function IrDistribution({
+// Single view for leaderboard/character pages: the rating spread of the
+// board being viewed. No character comparison controls here — those live on
+// /uni2/statistics.
+export function RatingDistribution({
 	counts,
 	label,
 	toggle,
 	geometry,
+	ratingLabel = "IR",
 }: {
 	counts: number[];
 	label: string;
 	toggle?: ReactNode;
 	geometry: HistogramGeometry;
+	ratingLabel?: string;
 }) {
 	const { lo: binLo, width: binWidth } = geometry;
 	const { pct, cum } = seriesStats(counts);
@@ -276,7 +318,7 @@ export function IrDistribution({
 					>
 						<Axes lo={lo} hi={hi} />
 						<Tooltip
-							content={<DistTooltip binWidth={binWidth} />}
+							content={<DistTooltip binWidth={binWidth} ratingLabel={ratingLabel} />}
 							cursor={{ fill: "rgba(255,255,255,0.06)" }}
 						/>
 						<Bar
@@ -307,6 +349,8 @@ export function IrDistribution({
 		</section>
 	);
 }
+
+export const IrDistribution = RatingDistribution;
 
 interface Series {
 	key: string;
@@ -698,7 +742,7 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
 // Loading placeholder for the IR distribution chart body: the legend row
 // (series, percentile, active toggle when enabled) and the plot area at the
 // real height, with bars standing in for the bins.
-export function IrDistributionSkeleton({ height = 240 }: { height?: number }) {
+export function RatingDistributionSkeleton({ height = 240 }: { height?: number }) {
 	const bars = [28, 42, 58, 74, 92, 78, 64, 46, 34, 22, 14];
 	return (
 		<div>
@@ -711,8 +755,12 @@ export function IrDistributionSkeleton({ height = 240 }: { height?: number }) {
 					<SkeletonBlock className="h-1 w-[18px]" />
 					<SkeletonBlock className="h-4 w-16" />
 				</span>
+				<span className="inline-flex items-center gap-1.5">
+					<SkeletonBlock radius={SkeletonBlockRadius.Full} className="h-9 w-12" />
+					<SkeletonBlock radius={SkeletonBlockRadius.Full} className="h-9 w-14" />
+				</span>
 				{ACTIVE_UI_ENABLED && (
-					<span className="ml-auto inline-flex items-center gap-2">
+					<span className="inline-flex items-center gap-2">
 						<SkeletonBlock radius={SkeletonBlockRadius.Full} className="h-5 w-9" />
 						<SkeletonBlock className="h-4 w-28" />
 					</span>
@@ -732,6 +780,8 @@ export function IrDistributionSkeleton({ height = 240 }: { height?: number }) {
 		</div>
 	);
 }
+
+export const IrDistributionSkeleton = RatingDistributionSkeleton;
 
 // The stat labels are static, so the skeleton keeps them as invisible text:
 // each card reserves exactly the height the real (breakpoint-dependent, often
@@ -765,10 +815,18 @@ function StatSkeleton({ label }: { label: string }) {
 function StatisticsSkeleton() {
 	return (
 		<Skeleton>
-			<div className="mb-6 grid grid-cols-2 gap-2 sm:gap-6 sm:grid-cols-3 lg:grid-cols-6">
-				{STAT_LABELS.map((label) => (
-					<StatSkeleton key={label} label={label} />
-				))}
+			<div className="mb-6 flex flex-col gap-3 border-b border-white/15 pb-6">
+				{ACTIVE_UI_ENABLED && (
+					<div className="flex items-center gap-2">
+						<SkeletonBlock radius={SkeletonBlockRadius.Full} className="h-5 w-9" />
+						<SkeletonBlock className="h-4 w-28" />
+					</div>
+				)}
+				<div className="grid grid-cols-2 gap-2 sm:gap-6 sm:grid-cols-3 lg:grid-cols-6">
+					{STAT_LABELS.map((label) => (
+						<StatSkeleton key={label} label={label} />
+					))}
+				</div>
 			</div>
 			<section className="mb-6">
 				<SkeletonBlock className="mb-3 h-7 w-32" />
@@ -876,6 +934,47 @@ export function Uni2Statistics() {
 	const [compare, setCompare] = useState<string>("none");
 	const [activeOnly, setActiveOnly] = useState(false);
 	const [activeCardsOnly, setActiveCardsOnly] = useState(false);
+	const [ratingMode, setRatingMode] = useState<RatingMode>("ir");
+
+	const ripHistogram = useMemo(() => {
+		const byCharValues = new Map<CharacterId, number[]>();
+		const allValues: number[] = [];
+		const byCharActiveValues = new Map<CharacterId, number[]>();
+		const allActiveValues: number[] = [];
+		for (const entry of Object.values(stats.rip.players)) {
+			const isActive = stats.activeIds.has(entry.s);
+			for (const [cid, score] of Object.entries(entry.c)) {
+				if (!score) continue;
+				const id = cid as CharacterId;
+				allValues.push(score[0]);
+				const list = byCharValues.get(id) ?? [];
+				list.push(score[0]);
+				byCharValues.set(id, list);
+				if (isActive) {
+					allActiveValues.push(score[0]);
+					const alist = byCharActiveValues.get(id) ?? [];
+					alist.push(score[0]);
+					byCharActiveValues.set(id, alist);
+				}
+			}
+		}
+		const all = buildRatingHistogram(allValues);
+		const chars: Partial<Record<CharacterId, number[]>> = {};
+		const activeChars: Partial<Record<CharacterId, number[]>> = {};
+		for (const [cid, values] of byCharValues) {
+			chars[cid] = histogramCounts(values, all.geometry);
+		}
+		for (const [cid, values] of byCharActiveValues) {
+			activeChars[cid] = histogramCounts(values, all.geometry);
+		}
+		return {
+			geometry: all.geometry,
+			all: all.counts,
+			chars,
+			activeAll: histogramCounts(allActiveValues, all.geometry),
+			activeChars,
+		};
+	}, [stats.rip, stats.activeIds]);
 
 
 	if (stats.isLoading) {
@@ -900,7 +999,6 @@ export function Uni2Statistics() {
 		irRankings,
 		irPlayers,
 	} = stats;
-	const { lo: binLo, width: binWidth, count: binCount } = histogram;
 	const withoutIrPlayers = 100 * (1 - irPlayers / counts.playerbase);
 	const withoutIrRankings = 100 * (1 - irRankings / counts.combos_pooled);
 	const activeRankings = activeUsage?.totalRankings ?? 0;
@@ -949,6 +1047,11 @@ export function Uni2Statistics() {
 		if (compare === key) setCompare("none");
 	}
 
+	const activeHist = ratingMode === "ir" && activeOnly ? activeHistogram : undefined;
+	const distGeometry: HistogramGeometry =
+		ratingMode === "rip" ? ripHistogram.geometry : histogram;
+	const { lo: binLo, width: binWidth, count: binCount } = distGeometry;
+
 	const series: Series[] = [];
 	let colorIdx = 0;  // palette position among the SHOWN characters, so the
 	                   // two displayed series can never share a color
@@ -960,9 +1063,11 @@ export function Uni2Statistics() {
 				pctLabel: "All Characters",
 				color: CHAR_COLORS[colorIdx % CHAR_COLORS.length],
 				counts:
-					activeOnly && activeHistogram
-						? activeHistogram.all
-						: overallCounts,
+					ratingMode === "rip"
+						? (activeOnly ? ripHistogram.activeAll : ripHistogram.all)
+						: activeHist
+							? activeHist.all
+							: overallCounts,
 			});
 			colorIdx += 1;
 			continue;
@@ -970,16 +1075,18 @@ export function Uni2Statistics() {
 		const charId = characterIdFrom(key);
 		const c = charId === undefined ? undefined : characterById(charId);
 		if (c) {
+			const ripCounts = activeOnly ? ripHistogram.activeChars[c.id] : ripHistogram.chars[c.id];
 			series.push({
 				key: `char-${c.id}`,
 				label: `${c.name} players`,
 				pctLabel: c.name,
 				color: CHAR_COLORS[colorIdx % CHAR_COLORS.length],
 				counts:
-					(activeOnly && activeHistogram
-						? activeHistogram.chars[c.id]
-						: histogram.chars[c.id]) ??
-					new Array<number>(binCount).fill(0),
+					ratingMode === "rip"
+						? (ripCounts ?? new Array<number>(binCount).fill(0))
+						: (activeHist
+								? activeHist.chars[c.id]
+								: histogram.chars[c.id]) ?? new Array<number>(binCount).fill(0),
 			});
 			colorIdx += 1;
 		}
@@ -989,7 +1096,7 @@ export function Uni2Statistics() {
 		edge: binLo + i * binWidth,
 		center: binLo + i * binWidth + binWidth / 2,
 	}));
-	const { lo, hi } = visibleRange(series.map((s) => s.counts), histogram);
+	const { lo, hi } = visibleRange(series.map((s) => s.counts), distGeometry);
 	for (const s of series) {
 		const { pct, cum } = seriesStats(s.counts);
 		for (let i = 0; i < binCount; i++) {
@@ -1055,7 +1162,7 @@ export function Uni2Statistics() {
 					</div>
 				</div>
 				<section className="mb-6 border-b border-white/15 pb-6">
-					<h3 className="mb-3 text-xl font-semibold">IR Distribution</h3>
+					<h3 className="mb-3 text-xl font-semibold">Rating Distribution</h3>
 
 					<>
 						<div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-white/70">
@@ -1069,25 +1176,33 @@ export function Uni2Statistics() {
 									</span>
 								))}
 								<PercentileLegend />
+							<span className="inline-flex items-center gap-1.5">
+								<Chip active={ratingMode === "ir"} onClick={() => setRatingMode("ir")}>
+									IR
+								</Chip>
+								<Chip active={ratingMode === "rip"} onClick={() => setRatingMode("rip")}>
+									RIP
+								</Chip>
+							</span>
 							<span className="inline-flex items-center gap-2 text-sm text-white">
 								<ActivePlayersOnlyToggle
 									on={activeOnly}
 									onChange={setActiveOnly}
-									disabled={!activeHistogram || !activeUsage}
+									disabled={!activeUsage || (ratingMode === "ir" && !activeHistogram)}
 								/>
 							</span>
 							</div>
 							<div className="h-[300px] w-full">
 								<ResponsiveContainer width="100%" height="100%">
 									<ComposedChart
-										key={`${primary}-${compare}`}
+										key={`${ratingMode}-${primary}-${compare}`}
 										data={chartData}
 										margin={{ top: 8, right: 0, bottom: 4, left: 0 }}
 										barCategoryGap="15%"
 									>
 										<Axes lo={lo} hi={hi} />
 										<Tooltip
-											content={<DistTooltip binWidth={binWidth} />}
+											content={<DistTooltip binWidth={binWidth} ratingLabel={ratingMode === "ir" ? "IR" : "RIP"} />}
 											cursor={{ fill: "rgba(255,255,255,0.06)" }}
 											isAnimationActive={false}
 											wrapperStyle={{ pointerEvents: "none" }}

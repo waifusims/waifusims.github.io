@@ -8,6 +8,7 @@ import type {
 } from "#src/uni2/domain/models/data";
 import type { CharacterId } from "#src/uni2/domain/models/character";
 import {
+	activeSteamIds,
 	deriveActiveUsage,
 	isActiveProfile,
 	type ActiveUsage,
@@ -69,6 +70,13 @@ export function useStatisticsData() {
 				: undefined,
 		[profiles],
 	);
+	const activeIds = useMemo(
+		() =>
+			profiles?.profiles
+				? activeSteamIds(profiles.profiles, profiles.generated_at)
+				: new Set<string>(),
+		[profiles],
+	);
 	if (!aggregates || !boards) {
 		return {
 			...aggregatesRest,
@@ -80,11 +88,13 @@ export function useStatisticsData() {
 			activeHistogram: undefined as IrHistogram | undefined,
 			active: undefined as ActiveSummary | undefined,
 			activeUsage: undefined as ActiveUsage | undefined,
+			activeIds: new Set<string>(),
 			irRankings: 0,
 			irPlayers: 0,
 			popularity: [] as PopularityRow[],
 			irByChar: {} as Record<CharacterId, { players: number; matches: number; wins: number; mains: number }>,
 			activeIrByChar: {} as Record<CharacterId, { players: number; matches: number; wins: number; mains: number }>,
+			rip: { generated_at: 0, chars: {}, player_tail: [], combined_tail: [], players: {} },
 		};
 	}
 	const histogram = boards.histogram;
@@ -174,10 +184,12 @@ export function useStatisticsData() {
 		activeHistogram: profiles?.active_histogram,
 		active: profiles?.active,
 		activeUsage,
+		activeIds,
 		irRankings,
 		irPlayers,
 		popularity,
 		irByChar,
 		activeIrByChar,
+		rip: boards.rip,
 	};
 }

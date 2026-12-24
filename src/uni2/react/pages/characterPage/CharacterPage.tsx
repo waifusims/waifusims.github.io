@@ -10,6 +10,7 @@ import { makeNameResolver, useIdentities } from "#src/uni2/domain/utils/identity
 import { ACTIVE_UI_ENABLED } from "#src/uni2/domain/models/featureFlags";
 import { formatPercentage } from "#src/common/utils/percentageUtils";
 import { Skeleton, SkeletonBlock, SkeletonBlockRadius } from "#src/common/react/Skeleton";
+import { Chip } from "#src/common/react/Chip";
 import { useCharacterData } from "#src/uni2/react/queries/useCharacter";
 import {
 	Table,
@@ -20,7 +21,12 @@ import {
 	TableHeaderCell,
 	TableRow,
 } from "#src/uni2/react/common/Table";
-import { IrDistribution, IrDistributionSkeleton } from "#src/uni2/react/pages/statisticsPage/distribution";
+import {
+	RatingDistribution,
+	IrDistributionSkeleton,
+	buildRatingHistogram,
+	type RatingMode,
+} from "#src/uni2/react/pages/statisticsPage/distribution";
 import { Pagination } from "#src/uni2/react/common/Pagination";
 import { ActivePlayersOnlyToggle } from "#src/uni2/react/common/ActivePlayersOnlyToggle";
 
@@ -64,7 +70,7 @@ const ART_PLACEMENT: Partial<
 	[CharacterId.Byakuya]: { offsetX: -51.5, offsetY: 86.6, zoom: 2.258 },
 	[CharacterId.Akatsuki]: { offsetX: -45.2, offsetY: 8.4, zoom: 1.903 },
 	[CharacterId.Chaos]: { offsetX: -33.4, offsetY: -1.4, zoom: 2.241 },
-	[CharacterId.Wagner]: { offsetX: -65.1, offsetY: 0.6, zoom: 1.894 },
+	[CharacterId.Wagner]: { offsetX: -75.1, offsetY: 0.6, zoom: 1.894 },
 	[CharacterId.Enkidu]: { offsetX: -47.9, offsetY: 9.7, zoom: 1.933 },
 	[CharacterId.Londrekia]: { offsetX: -50.9, offsetY: 51.3, zoom: 2.211 },
 	[CharacterId.Tsurugi]: { offsetX: -54.3, offsetY: 59.4, zoom: 2.348 },
@@ -93,6 +99,7 @@ export function CharacterPage({ characterId }: { characterId: CharacterId }) {
 		activeUsage,
 		activeIds,
 		rankings,
+		ripValues,
 	} = useCharacterData(characterId);
 	const identities = useIdentities();
 	const nameOf = useMemo(() => makeNameResolver(identities), [identities]);
@@ -100,6 +107,7 @@ export function CharacterPage({ characterId }: { characterId: CharacterId }) {
 	const [activeOnly, setActiveOnly] = useState(false);
 	const [activeDistOnly, setActiveDistOnly] = useState(false);
 	const [activeTableOnly, setActiveTableOnly] = useState(false);
+	const [ratingMode, setRatingMode] = useState<RatingMode>("ir");
 	const name = character?.name ?? getName(characterId) ?? characterId;
 	const fullArt = fullArtPath(characterId);
 	const artPlacement = ART_PLACEMENT[characterId] ?? {};
@@ -115,6 +123,18 @@ export function CharacterPage({ characterId }: { characterId: CharacterId }) {
 	useEffect(() => {
 		document.title = `UNI2 Stats - ${name}`;
 	}, [name]);
+
+	const ripDist = useMemo(
+		() => buildRatingHistogram(ripValues.map((x) => x.v)),
+		[ripValues],
+	);
+	const ripActiveDist = useMemo(
+		() =>
+			buildRatingHistogram(
+				ripValues.filter((x) => activeIds.has(x.sid)).map((x) => x.v),
+			),
+		[ripValues, activeIds],
+	);
 
 	if (isLoading) {
 		return (
@@ -154,11 +174,15 @@ export function CharacterPage({ characterId }: { characterId: CharacterId }) {
 	// character's distribution uses the active histogram bins and its
 	// geometry.
 	const distOn = activeDistOnly && !!activeHistogram;
-	const distCounts = distOn
+	const irDistCounts = distOn
 		? (activeHistogram?.chars[characterId] ?? [])
 		: charHistogram;
-	const distGeometry = distOn ? (activeHistogram ?? histogram) : histogram;
+	const irDistGeometry = distOn ? (activeHistogram ?? histogram) : histogram;
 	const canFilterActive = !!activeUsage;
+	const ripDistOn = activeDistOnly && canFilterActive;
+	const activeRip = ripDistOn ? ripActiveDist : ripDist;
+	const distCounts = ratingMode === "rip" ? activeRip.counts : irDistCounts;
+	const distGeometry = ratingMode === "rip" ? activeRip.geometry : irDistGeometry;
 	// The rankings table filters to active players when its toggle is on.
 	const visibleRankings =
 		activeTableOnly && canFilterActive
@@ -246,18 +270,29 @@ export function CharacterPage({ characterId }: { characterId: CharacterId }) {
 				</header>
 
 				<section className="mb-6 border-b border-white/15 pb-6">
-					<h2 className="mb-3 text-xl font-semibold">IR Distribution</h2>
-					<IrDistribution
+					<h2 className="mb-3 text-xl font-semibold">Rating Distribution</h2>
+					<RatingDistribution
 						counts={distCounts}
 						label={`${name} players`}
 						geometry={distGeometry}
+						ratingLabel={ratingMode === "ir" ? "IR" : "RIP"}
 						toggle={
-							<span className="inline-flex items-center gap-2">
-								<ActivePlayersOnlyToggle
-									on={activeDistOnly}
-									onChange={setActiveDistOnly}
-									disabled={!activeHistogram}
-								/>
+							<span className="inline-flex flex-wrap items-center gap-x-4 gap-y-2">
+								<span className="inline-flex items-center gap-1.5">
+									<Chip active={ratingMode === "ir"} onClick={() => setRatingMode("ir")}>
+										IR
+									</Chip>
+									<Chip active={ratingMode === "rip"} onClick={() => setRatingMode("rip")}>
+										RIP
+									</Chip>
+								</span>
+								<span className="inline-flex items-center gap-2">
+									<ActivePlayersOnlyToggle
+										on={activeDistOnly}
+										onChange={setActiveDistOnly}
+										disabled={ratingMode === "ir" ? !activeHistogram : !canFilterActive}
+									/>
+								</span>
 							</span>
 						}
 					/>
@@ -364,31 +399,35 @@ function HeaderStat({ label, value }: { label: string; value: string }) {
 function CharacterPageSkeleton() {
 	return (
 		<Skeleton>
-			<header className="mb-8 flex flex-wrap items-center gap-5">
-				<SkeletonBlock
-					radius={SkeletonBlockRadius.None}
-					className="h-[92px] w-[92px] shrink-0 sm:h-[184px] sm:w-[184px]"
-				/>
-				<div className="min-w-0 flex-1">
-					<SkeletonBlock className="h-8 w-48 max-w-full sm:h-10 sm:w-64" />
-					<SkeletonBlock className="mt-1.5 h-5 w-64 max-w-full" />
+			<header className="relative mb-8 grid min-h-[140px] grid-cols-[auto_1fr] items-end gap-x-2 border-b border-white/10 sm:min-h-[180px]">
+				<div className="relative z-10 col-start-1 row-start-1 pb-5">
+					<SkeletonBlock className="h-10 w-40 max-w-full sm:h-[60px] sm:w-64" />
 				</div>
-				{/* Headline numbers, mirroring the real header's stat row. */}
-				<div className="flex items-end justify-end gap-2 sm:gap-8">
-					{Array.from({ length: 3 }).map((_, i) => (
-						<div key={i} className="text-right">
-							<SkeletonBlock className="h-2.5 w-16" />
-							<SkeletonBlock className="mt-0.5 h-4 w-12" />
-						</div>
-					))}
+				<div className="relative z-10 col-start-2 row-start-1 flex flex-col items-end justify-end gap-1 pb-5 text-right">
+					{ACTIVE_UI_ENABLED && (
+						<span className="inline-flex items-center gap-2">
+							<SkeletonBlock radius={SkeletonBlockRadius.Full} className="h-5 w-9" />
+							<SkeletonBlock className="h-4 w-28" />
+						</span>
+					)}
+					<div className="flex items-end justify-end gap-2 sm:gap-8">
+						{Array.from({ length: 3 }).map((_, i) => (
+							<div key={i} className="text-right">
+								<SkeletonBlock className="ml-auto h-[10px] w-12 sm:h-[14px] sm:w-16" />
+								<SkeletonBlock className="ml-auto mt-0.5 h-4 w-14 sm:h-7 sm:w-20" />
+							</div>
+						))}
+					</div>
 				</div>
 			</header>
 			<section className="mb-6 border-b border-white/15 pb-6">
-				<SkeletonBlock className="mb-3 h-7 w-32" />
+				<SkeletonBlock className="mb-3 h-7 w-44" />
 				<IrDistributionSkeleton height={240} />
 			</section>
 			<section className="mb-6">
-				<SkeletonBlock className="mb-3 h-7 w-24" />
+				<div className="mb-3 flex flex-wrap items-baseline justify-between gap-3">
+					<SkeletonBlock className="h-7 w-24" />
+				</div>
 				<div className="overflow-x-auto">
 					<Table>
 						<TableHead>

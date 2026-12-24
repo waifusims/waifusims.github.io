@@ -800,7 +800,7 @@ export function PlayerProfilePage({ playerId }: { playerId: string }) {
 							const hasMatch = m[0] > 0;
 							return (
 								<p className="mt-1 flex flex-col text-xs text-white sm:text-sm">
-									<span className="flex items-center gap-1.5">
+									{/* <span className="flex items-center gap-1.5">
 										<span className="font-bold">Last online:</span> {prof ? relative(now, prof.u) : "unknown"}
 										<InfoIcon
 											content={
@@ -810,7 +810,7 @@ export function PlayerProfilePage({ playerId }: { playerId: string }) {
 											}
 											label="Last online details"
 										/>
-									</span>
+									</span> */}
 									<span className="flex items-center gap-1.5">
 										<span className="font-bold">Last ranked game:</span>{" "}
 										{hasMatch ? relative(now, matchEpoch(m)) : "unknown"}

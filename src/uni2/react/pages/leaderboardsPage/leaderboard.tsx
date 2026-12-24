@@ -13,11 +13,15 @@ import { activeSteamIds } from "#src/uni2/domain/utils/active";
 import { makeNameResolver, useIdentities } from "#src/uni2/domain/utils/identity";
 import { SteamIcon } from "#src/uni2/react/common/icons";
 import { Chip } from "#src/common/react/Chip";
-import { IrDistribution, IrDistributionSkeleton } from "#src/uni2/react/pages/statisticsPage/distribution";
+import {
+	RatingDistribution,
+	IrDistributionSkeleton,
+	buildRatingHistogram,
+	type RatingMode,
+} from "#src/uni2/react/pages/statisticsPage/distribution";
 import { Uni2Navbar } from "#src/uni2/react/common/navbar";
 import { Uni2Main } from "#src/uni2/react/common/page";
 import { LastUpdated } from "#src/uni2/react/common/last-updated";
-import { ACTIVE_UI_ENABLED } from "#src/uni2/domain/models/featureFlags";
 import { Skeleton, SkeletonBlock, SkeletonBlockRadius } from "#src/common/react/Skeleton";
 import { Tooltip } from "#src/common/react/Tooltip";
 import {
@@ -85,6 +89,7 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 	const [query, setQuery] = useState("");
 	const [activeOnly, setActiveOnly] = useState(false);
 	const [activeTableOnly, setActiveTableOnly] = useState(false);
+	const [ratingMode, setRatingMode] = useState<RatingMode>("ir");
 	const [searchOpen, setSearchOpen] = useState(false);
 	const { refs, floatingStyles } = useFloating({
 		open: searchOpen,
@@ -153,9 +158,37 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 	// Precomputed histogram for whatever board is shown (step 2 output).
 	const hist =
 		activeOnly && activeHistogram ? activeHistogram : histogram;
-	const distCounts =
+	const irDistCounts =
 		selectedLeaderboardId === "overall" ? hist.all : hist.overall;
 	const distLabel = selectedLeaderboardId === "overall" ? "Rankings" : "Players";
+
+	const activeIds = useMemo(
+		() => activeSteamIds(profiles, profilesGeneratedAt),
+		[profiles, profilesGeneratedAt],
+	);
+
+	const ripDist = useMemo(() => {
+		const activeFilter = activeOnly && !!profiles;
+		if (selectedLeaderboardId === "player") {
+			const values: number[] = [];
+			for (const entry of Object.values(ripData.players)) {
+				if (entry.o && (!activeFilter || activeIds.has(entry.s))) values.push(entry.o[0]);
+			}
+			return buildRatingHistogram(values);
+		}
+		// All Character Rankings: one entry per player-character RIP record.
+		const values: number[] = [];
+		for (const entry of Object.values(ripData.players)) {
+			if (activeFilter && !activeIds.has(entry.s)) continue;
+			for (const score of Object.values(entry.c)) {
+				if (score) values.push(score[0]);
+			}
+		}
+		return buildRatingHistogram(values);
+	}, [ripData, selectedLeaderboardId, activeOnly, profiles, activeIds]);
+
+	const distCounts = ratingMode === "rip" ? ripDist.counts : irDistCounts;
+	const distGeometry = ratingMode === "rip" ? ripDist.geometry : hist;
 
 	// RIP-only rows below the IR section: [steamid, rip, rank] tuples with
 	// display ranks continuing after the IR rows. Persona + avatar come from
@@ -193,10 +226,6 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 
 	// The active table filter uses the profiles snapshot's own 30-day window,
 	// matching the published active summary and histogram.
-	const activeIds = useMemo(
-		() => activeSteamIds(profiles, profilesGeneratedAt),
-		[profiles, profilesGeneratedAt],
-	);
 	const canFilterActive = !!profiles;
 
 	const rows = useMemo(() => {
@@ -269,22 +298,33 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 				</nav>
 
 				<section className="mb-6 border-b border-white/15 pb-6">
-					<h3 className="mb-3 text-xl font-semibold">IR Distribution</h3>
-					<IrDistribution
+					<h3 className="mb-3 text-xl font-semibold">Rating Distribution</h3>
+					<RatingDistribution
 						counts={distCounts}
 						label={distLabel}
-						geometry={hist}
+						geometry={distGeometry}
+						ratingLabel={ratingMode === "ir" ? "IR" : "RIP"}
 						toggle={
-							<span className="inline-flex items-center gap-2">
-								<ActivePlayersOnlyToggle
-									on={activeOnly}
-									onChange={setActiveOnly}
-									disabled={!activeHistogram}
-								/>
-								<InfoIcon
-									content={ACTIVE_DEFINITION}
-									label="Active players explanation"
-								/>
+							<span className="inline-flex flex-wrap items-center gap-x-4 gap-y-2">
+								<span className="inline-flex items-center gap-1.5">
+									<Chip active={ratingMode === "ir"} onClick={() => setRatingMode("ir")}>
+										IR
+									</Chip>
+									<Chip active={ratingMode === "rip"} onClick={() => setRatingMode("rip")}>
+										RIP
+									</Chip>
+								</span>
+								<span className="inline-flex items-center gap-2">
+									<ActivePlayersOnlyToggle
+										on={activeOnly}
+										onChange={setActiveOnly}
+										disabled={ratingMode === "ir" ? !activeHistogram : !profiles}
+									/>
+									<InfoIcon
+										content={ACTIVE_DEFINITION}
+										label="Active players explanation"
+									/>
+								</span>
 							</span>
 						}
 					/>
@@ -586,30 +626,14 @@ function LeaderboardSkeleton() {
 			<nav className="mb-5 hidden flex-wrap gap-2 sm:flex">
 				<SkeletonBlock radius={SkeletonBlockRadius.Full} className="h-9 w-[210px]" />
 				<SkeletonBlock radius={SkeletonBlockRadius.Full} className="h-9 w-[185px]" />
-				{/* A roster-sized set of chips (~27); the exact roster only matters
-				    for how many rows the chips wrap into, which this reproduces. */}
-				{Array.from({ length: 27 }).map((_, i) => (
-					<SkeletonBlock
-						key={i}
-						radius={SkeletonBlockRadius.Full}
-						className="h-9"
-						style={{ width: [104, 120, 112, 128, 96, 116][i % 6] }}
-					/>
-				))}
 			</nav>
-			<SkeletonBlock className="mb-3 h-7 w-32" />
 			<section className="mb-6 border-b border-white/15 pb-6">
+				<SkeletonBlock className="mb-3 h-7 w-44" />
 				<IrDistributionSkeleton height={240} />
 			</section>
 			<SkeletonBlock className="mb-3 h-7 w-20" />
 			<div className="mb-4 flex items-center gap-3">
 				<SkeletonBlock radius={SkeletonBlockRadius.Medium} className="h-[42px] w-full max-w-xs" />
-				{ACTIVE_UI_ENABLED && (
-					<span className="ml-auto inline-flex items-center gap-2">
-						<SkeletonBlock radius={SkeletonBlockRadius.Full} className="h-5 w-9" />
-						<SkeletonBlock className="h-4 w-28" />
-					</span>
-				)}
 			</div>
 			<div className="overflow-x-auto">
 				<Table>

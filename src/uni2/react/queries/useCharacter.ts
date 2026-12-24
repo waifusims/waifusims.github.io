@@ -113,6 +113,17 @@ export function useCharacterData(characterId: CharacterId) {
 		return [...irRows, ...ripRows];
 	}, [boards, board, characterId]);
 
+	// Full RIP value set for this character (includes players with and without IR).
+	const ripValues = useMemo(() => {
+		if (!boards) return [] as { sid: string; v: number }[];
+		const vals: { sid: string; v: number }[] = [];
+		for (const entry of Object.values(boards.rip.players)) {
+			const score = entry.c[characterId];
+			if (score) vals.push({ sid: entry.s, v: score[0] });
+		}
+		return vals;
+	}, [boards, characterId]);
+
 	return {
 		...boardsRest,
 		isLoading:
@@ -135,5 +146,6 @@ export function useCharacterData(characterId: CharacterId) {
 		activeUsage,
 		activeIds,
 		rankings,
+		ripValues,
 	};
 }
