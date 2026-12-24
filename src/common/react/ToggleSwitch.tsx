@@ -18,7 +18,7 @@ export function ToggleSwitch({
 			aria-checked={on}
 			disabled={disabled}
 			onClick={() => onChange(!on)}
-			className="inline-flex cursor-pointer items-center gap-2 text-sm leading-none text-white disabled:cursor-not-allowed disabled:opacity-40"
+			className="inline-flex cursor-pointer items-center gap-2 text-xs sm:text-sm leading-none text-white disabled:cursor-not-allowed disabled:opacity-40"
 		>
 			<span
 				className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full px-0.5 transition-colors ${

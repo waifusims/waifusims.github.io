@@ -4,8 +4,8 @@
 // `characterIdFromGameId` / `gameIdFromCharacterId`, never by stringifying raw
 // ids in UI code. Unknown ids resolve to undefined so callers can fall back to a
 // placeholder instead of inventing a character. `name` is the display name and
-// portrait filename in public/uni2/ir/chars/{name}.png; routing slugs are the
-// lowercased names.
+// art filename in public/uni2/characters/{icons,full}/{name}.png; routing
+// slugs are the lowercased names.
 export enum CharacterId {
 	Hyde = "hyde",
 	Linne = "linne",
@@ -122,6 +122,25 @@ export function characterIdFrom(
 export function getName(id: CharacterId): string | undefined {
 	return BY_ID.get(id)?.name;
 }
+
+// Character art lives in public/uni2/characters: square portraits under
+// icons/, full-body art under full/. Both are addressed by display name.
+export function iconPath(id: CharacterId): string | undefined {
+	const name = getName(id);
+	return name === undefined ? undefined : `/uni2/characters/icons/${name}.png`;
+}
+
+export function fullArtPath(id: CharacterId): string | undefined {
+	const name = getName(id);
+	return name === undefined ? undefined : `/uni2/characters/full/${name}.png`;
+}
+
+// Tall character-select portrait (the in-game grid icon).
+export function selectPath(id: CharacterId): string | undefined {
+	const name = getName(id);
+	return name === undefined ? undefined : `/uni2/characters/select/${name}.png`;
+}
+
 
 // Object.entries for maps keyed by CharacterId, without leaking the string
 // index signature into UI code.

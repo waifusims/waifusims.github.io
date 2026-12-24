@@ -1,13 +1,15 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import type { IrData, IrPlayer, RipData } from "#src/uni2/domain/models/data";
+import type { IrPlayer, RipData } from "#src/uni2/domain/models/data";
 import {
+	characterById,
 	characterIdFrom,
 	type CharacterId,
 } from "#src/uni2/domain/models/character";
 import { useLeaderboardData } from "#src/uni2/react/queries/useLeaderboard";
 import { baselinePlayerId } from "#src/uni2/domain/utils/ids";
+import { activeSteamIds } from "#src/uni2/domain/utils/active";
 import { makeNameResolver, useIdentities } from "#src/uni2/domain/utils/identity";
 import { SteamIcon } from "#src/uni2/react/common/icons";
 import { Chip } from "#src/common/react/Chip";
@@ -39,20 +41,9 @@ import {
 	TableRow,
 } from "#src/uni2/react/common/Table";
 import { Select, type SelectOption } from "#src/common/react/Select";
+import { Pagination } from "#src/uni2/react/common/Pagination";
 
 const PAGE_SIZE = 50;
-
-// Active = a ranked match within 30 days of the data snapshot.
-function isActivePlayer(
-	profiles: IrData["profiles"],
-	generatedAt: number,
-	sid: string,
-): boolean {
-	const m = profiles?.[sid]?.m;
-	if (!m || m[0] === 0) return false;
-	const t = Date.UTC(m[0], m[1] - 1, m[2], m[3], m[4]) / 1000;
-	return generatedAt - t <= 30 * 86400;
-}
 
 // A board row: an IR row straight from the snapshot, or a RIP-only row
 // appended below the IR section (players without IR — sorted by RIP; in-game
@@ -80,11 +71,11 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 		generatedAt,
 		combinedRows,
 		overallBoard,
-		characterBoards,
 		histogram,
 		activeHistogram,
 		rip: ripData,
 		profiles,
+		profilesGeneratedAt,
 		personas,
 		charsBySid,
 	} = useLeaderboardData();
@@ -144,48 +135,24 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 	const leaderboardSelectOptions: SelectOption[] = [
 		{ id: "overall", label: "All Character Rankings" },
 		{ id: "player", label: "Player Rankings" },
-		...characterBoards.map((c) => ({
-			id: c.id,
-			label: c.name,
-			icon: <CharacterIcon characterId={c.id} className="h-8 w-8" />,
-		})),
 	];
 	function selectBoard(id: string): void {
-		if (id === "player" || id === "overall") {
-			selectView(id);
-			return;
-		}
-		const cid = characterIdFrom(id);
-		if (cid !== undefined) selectView(cid);
+		selectView(id === "player" ? "player" : "overall");
 	}
 
 	const board: { entries: number; rows: IrPlayer[] } =
 		selectedLeaderboardId === "player"
 			? overallBoard
-			: selectedLeaderboardId === "overall"
-				? { entries: combinedRows.length, rows: combinedRows }
-				: (characterBoards.find((c) => c.id === selectedLeaderboardId) ?? overallBoard);
+			: { entries: combinedRows.length, rows: combinedRows };
 
-	const showChar = selectedLeaderboardId === "player" || selectedLeaderboardId === "overall";
-
-	// Percentile denominator depends on what the shown rank counts: a
-	// character-board rank counts that character's players; the Overall rank
-	// counts every player x character entry; the Player Rankings count is
-	// against the entire playerbase (players without IR sit below).
-	const boardChar =
-		selectedLeaderboardId === "player" || selectedLeaderboardId === "overall"
-			? null
-			: (characterBoards.find((c) => c.id === selectedLeaderboardId) ?? null);
-
+	// Percentile denominator depends on what the shown rank counts: the
+	// Overall rank counts every player x character entry; the Player Rankings
+	// count is against the entire playerbase (players without IR sit below).
 	// Precomputed histogram for whatever board is shown (step 2 output).
 	const hist =
 		activeOnly && activeHistogram ? activeHistogram : histogram;
 	const distCounts =
-		selectedLeaderboardId === "overall"
-			? hist.all
-			: boardChar
-				? (hist.chars[boardChar.id] ?? hist.overall)
-				: hist.overall;
+		selectedLeaderboardId === "overall" ? hist.all : hist.overall;
 	const distLabel = selectedLeaderboardId === "overall" ? "Rankings" : "Players";
 
 	// RIP-only rows below the IR section: [steamid, rip, rank] tuples with
@@ -201,10 +168,7 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 				avatar: persona?.[1] ?? "",
 				ir,
 				char_id: cid,
-				char:
-					cid === null
-						? null
-						: (characterBoards.find((c) => c.id === cid)?.name ?? null),
+				char: cid === null ? null : (characterById(cid)?.name ?? null),
 				ripOnly: true,
 			};
 		};
@@ -213,15 +177,10 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 				bare(rank, sid, ir, cid),
 			);
 		}
-		if (selectedLeaderboardId === "overall") {
-			return ripData.combined_tail.map(([sid, cid, ir, rank]) =>
-				bare(rank, sid, ir, cid),
-			);
-		}
-		return (ripData.chars[selectedLeaderboardId] ?? []).map(([sid, ir, rank]) =>
-			bare(rank, sid, ir, selectedLeaderboardId),
+		return ripData.combined_tail.map(([sid, cid, ir, rank]) =>
+			bare(rank, sid, ir, cid),
 		);
-	}, [selectedLeaderboardId, personas, characterBoards, ripData]);
+	}, [selectedLeaderboardId, personas, ripData]);
 
 	// IR rows first, RIP-only rows below — one list so search, percentiles
 	// and pagination span the whole board.
@@ -230,11 +189,20 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 		[board.rows, tailRows],
 	);
 
+	// The active table filter uses the profiles snapshot's own 30-day window,
+	// matching the published active summary and histogram.
+	const activeIds = useMemo(
+		() => activeSteamIds(profiles, profilesGeneratedAt),
+		[profiles, profilesGeneratedAt],
+	);
+	const canFilterActive = !!profiles;
+
 	const rows = useMemo(() => {
 		const q = query.trim().toLowerCase();
-		const base = activeTableOnly
-			? allRows.filter((r) => isActivePlayer(profiles, generatedAt, r.steamid))
-			: allRows;
+		const base =
+			activeTableOnly && canFilterActive
+				? allRows.filter((r) => activeIds.has(r.steamid))
+				: allRows;
 		if (!q) return base;
 		return base
 			.filter(
@@ -246,7 +214,7 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 			// Equal matches tie-break by board rank: higher-ranked players on top
 			// (stable, so an exact rank tie keeps the board's own order).
 			.sort((a, b) => a.rank - b.rank);
-	}, [allRows, query, nameOf, activeTableOnly, profiles, generatedAt]);
+	}, [allRows, query, nameOf, activeTableOnly, activeIds, canFilterActive]);
 
 	// 50 rows per page so the boards stay scannable; search and board
 	// switches always restart at the first page.
@@ -257,25 +225,12 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 		(safePage + 1) * PAGE_SIZE,
 	);
 
-	// Jump-to-page: Enter in the field (or blur) commits; out-of-range
-	// values clamp, garbage resets to the current page.
-	function jumpToPage(input: HTMLInputElement): void {
-		const n = Number.parseInt(input.value, 10);
-		if (Number.isNaN(n)) {
-			input.value = String(safePage + 1);
-			return;
-		}
-		const target = Math.min(pageCount, Math.max(1, n)) - 1;
-		setPage(target);
-		input.value = String(target + 1);
-	}
-
 	if (isLoading) {
 		return (
 			<div className="uni2-root">
 				<Uni2Navbar active="leaderboards" />
 				<Uni2Main>
-					<LeaderboardSkeleton showChar={showChar} />
+					<LeaderboardSkeleton />
 				</Uni2Main>
 			</div>
 		);
@@ -309,34 +264,28 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 							Player Rankings
 							<Tooltip content="Includes only one entry per player based on their highest IR (or RIP if they do not have any IR). Similar to the in-game “All Characters” leaderboards for IR and RIP."><span className="inline-flex"><svg viewBox="0 0 16 16" className="h-4 w-4 text-white/40" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><circle cx="8" cy="8" r="6.5" /><path d="M8 7.4v3.8" /><circle cx="8" cy="4.8" r="1" fill="currentColor" stroke="none" /></svg></span></Tooltip>
 						</Chip>
-					{characterBoards.map((c) => (
-						<Chip
-							key={c.id}
-							active={selectedLeaderboardId === c.id}
-							onClick={() => selectView(c.id)}
-							icon={
-								<CharacterIcon characterId={c.id} className="h-6 w-6 rounded-full" />
-							}
-						>
-							{c.name}
-						</Chip>
-					))}
 				</nav>
 
-				<h3 className="mb-3 text-xl font-semibold">IR Distribution</h3>
-				<IrDistribution
-					counts={distCounts}
-					label={distLabel}
-					geometry={hist}
-					toggle={
-						<span className="inline-flex items-center gap-2">
-							<ActivePlayersOnlyToggle on={activeOnly} onChange={setActiveOnly} />
-						</span>
-					}
-				/>
+				<section className="mb-6 border-b border-white/15 pb-6">
+					<h3 className="mb-3 text-xl font-semibold">IR Distribution</h3>
+					<IrDistribution
+						counts={distCounts}
+						label={distLabel}
+						geometry={hist}
+						toggle={
+							<span className="inline-flex items-center gap-2">
+								<ActivePlayersOnlyToggle
+									on={activeOnly}
+									onChange={setActiveOnly}
+									disabled={!activeHistogram}
+								/>
+							</span>
+						}
+					/>
+				</section>
 
 				<h2 className="mb-3 text-xl font-semibold">Rankings</h2>
-				<div className="mb-4 flex items-center gap-3">
+				<div className="mb-4 flex flex-wrap items-center gap-3">
 					<div
 						ref={(node) => {
 							refs.setReference(node);
@@ -471,8 +420,12 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 								);
 							})()}
 					</div>
-					<span className="ml-auto inline-flex items-center gap-2">
-						<ActivePlayersOnlyToggle on={activeTableOnly} onChange={setActiveTableOnly} />
+					<span className="inline-flex items-center gap-2">
+						<ActivePlayersOnlyToggle
+							on={activeTableOnly}
+							onChange={setActiveTableOnly}
+							disabled={!canFilterActive}
+						/>
 					</span>
 				</div>
 
@@ -487,13 +440,14 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 							<TableHeadRow>
 								<TableHeaderCell className="w-16">Rank</TableHeaderCell>
 								<TableHeaderCell>Player</TableHeaderCell>
-								{showChar && <TableHeaderCell className="w-0 whitespace-nowrap">Character</TableHeaderCell>}
+								<TableHeaderCell className="w-0 whitespace-nowrap">Character</TableHeaderCell>
 								<TableHeaderCell className="w-24 text-right">IR</TableHeaderCell>
 								<TableHeaderCell className="w-24 text-right">RIP</TableHeaderCell>
 							</TableHeadRow>
 						</TableHead>
 						<TableBody>
 							{pageRows.map((r, i) => {
+								const cid = r.char_id ?? characterIdFrom(r.char);
 								return (
 								<TableRow
 									key={`${r.steamid}-${r.char_id ?? "none"}`}
@@ -559,26 +513,28 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 											);
 										})()}
 									</TableCell>
-									{showChar && (
-										<TableCell className="w-0 whitespace-nowrap">
-											{r.char ? (
-												<a
-													href={`/uni2/rankings?board=${r.char.toLowerCase()}`}
-													className="flex items-center gap-2 whitespace-nowrap hover:underline"
-												>
-													<CharacterIcon
-														characterId={r.char_id ?? characterIdFrom(r.char)}
-														className="h-8 w-8 sm:h-10 sm:w-10"
-													/>
-													{r.char}
-												</a>
-											) : (
-												// board027 records an overall RIP but no
-												// per-character row exists to attribute it.
-												<span className="text-white/50">Unknown</span>
-											)}
-										</TableCell>
-									)}
+									<TableCell className="w-0 whitespace-nowrap">
+										{r.char ? (
+											<a
+												href={
+													cid === undefined
+														? `/uni2/rankings?board=${r.char.toLowerCase()}`
+														: `/uni2/characters/${cid}`
+												}
+												className="flex items-center gap-2 whitespace-nowrap hover:underline"
+											>
+												<CharacterIcon
+													characterId={cid}
+													className="h-8 w-8 sm:h-10 sm:w-10"
+												/>
+												{r.char}
+											</a>
+										) : (
+											// board027 records an overall RIP but no
+											// per-character row exists to attribute it.
+											<span className="text-white/50">Unknown</span>
+										)}
+									</TableCell>
 									<TableCell className="text-right font-semibold tabular-nums">
 										{r.ripOnly ? "-" : r.ir.toLocaleString()}
 									</TableCell>
@@ -601,85 +557,7 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 					</Table>
 					</div>
 				)}
-				{pageCount > 1 && (
-					<div className="mt-4 flex items-center justify-between gap-1 sm:gap-3">
-						<div className="flex items-center gap-1 sm:gap-2">
-							<button
-								type="button"
-								disabled={safePage === 0}
-								onClick={() => setPage(0)}
-								aria-label="First page"
-								className="rounded-md border border-white/25 px-2 py-1.5 text-sm font-bold text-white/80 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent sm:px-3 sm:py-2"
-							>
-								<svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-									<path d="M4 4v8" />
-									<path d="M11 4L6 8l5 4" />
-								</svg>
-							</button>
-							<button
-								type="button"
-								disabled={safePage === 0}
-								onClick={() => setPage(safePage - 1)}
-								aria-label="Previous page"
-								className="rounded-md border border-white/25 px-2 py-1.5 text-sm font-bold text-white/80 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent sm:px-3 sm:py-2"
-							>
-								<svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-									<path d="M11 4L6 8l5 4" />
-								</svg>
-							</button>
-						</div>
-						<form
-							className="flex items-center gap-1 text-xs text-white/60 sm:gap-2 sm:text-sm"
-							onSubmit={(e) => {
-								e.preventDefault();
-								jumpToPage(
-									e.currentTarget.elements.namedItem(
-										"page",
-									) as HTMLInputElement,
-								);
-							}}
-						>
-							<span>Page</span>
-							<input
-								name="page"
-								// Remounts per page so the field always shows
-								// the current page after a button jump.
-								key={safePage}
-								defaultValue={safePage + 1}
-								inputMode="numeric"
-								aria-label="Page number"
-								onBlur={(e) => jumpToPage(e.currentTarget)}
-								className="w-10 rounded-md border border-white/20 bg-white/5 px-1 py-1 text-center text-xs tabular-nums text-white outline-none focus:border-white/50 sm:w-16 sm:px-2 sm:py-1.5 sm:text-sm"
-							/>
-							<span>of {pageCount.toLocaleString()}</span>
-						</form>
-						<div className="flex items-center gap-1 sm:gap-2">
-							<button
-								type="button"
-								disabled={safePage === pageCount - 1}
-								onClick={() => setPage(safePage + 1)}
-								aria-label="Next page"
-								className="rounded-md border border-white/25 px-2 py-1.5 text-sm font-bold text-white/80 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent sm:px-3 sm:py-2"
-							>
-								<svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-									<path d="M5 4l5 4-5 4" />
-								</svg>
-							</button>
-							<button
-								type="button"
-								disabled={safePage === pageCount - 1}
-								onClick={() => setPage(pageCount - 1)}
-								aria-label="Last page"
-								className="rounded-md border border-white/25 px-2 py-1.5 text-sm font-bold text-white/80 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent sm:px-3 sm:py-2"
-							>
-								<svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-									<path d="M5 4l5 4-5 4" />
-									<path d="M12 4v8" />
-								</svg>
-							</button>
-						</div>
-					</div>
-				)}
+				<Pagination page={safePage} pageCount={pageCount} onChange={setPage} />
 				<div className="mt-6 flex justify-center text-xs text-white/60">
 					<LastUpdated epoch={generatedAt} />
 				</div>
@@ -691,7 +569,7 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 // Loading placeholder mirroring the board page: the board picker, IR
 // distribution, search row and the rankings table at its real column widths
 // and row height (square avatar), plus the pager and last-updated line.
-function LeaderboardSkeleton({ showChar }: { showChar: boolean }) {
+function LeaderboardSkeleton() {
 	return (
 		<Skeleton>
 			{/* Mobile gets the Select, sm+ gets the chip row. */}
@@ -737,11 +615,9 @@ function LeaderboardSkeleton({ showChar }: { showChar: boolean }) {
 							<TableHeaderCell>
 								<SkeletonBlock className="h-7 w-16" />
 							</TableHeaderCell>
-							{showChar && (
-								<TableHeaderCell className="w-0 whitespace-nowrap">
-									<SkeletonBlock className="h-7 w-20" />
-								</TableHeaderCell>
-							)}
+							<TableHeaderCell className="w-0 whitespace-nowrap">
+								<SkeletonBlock className="h-7 w-20" />
+							</TableHeaderCell>
 							<TableHeaderCell className="w-24">
 								<SkeletonBlock className="ml-auto h-7 w-8" />
 							</TableHeaderCell>
@@ -765,17 +641,15 @@ function LeaderboardSkeleton({ showChar }: { showChar: boolean }) {
 										<SkeletonBlock className="h-6 w-40 max-w-full" />
 									</div>
 								</TableCell>
-								{showChar && (
-									<TableCell className="w-0 whitespace-nowrap">
-										<div className="flex items-center gap-2">
-											<SkeletonBlock
-												radius={SkeletonBlockRadius.None}
-												className="h-8 w-8 shrink-0 sm:h-10 sm:w-10"
-											/>
-											<SkeletonBlock className="h-6 w-16" />
-										</div>
-									</TableCell>
-								)}
+								<TableCell className="w-0 whitespace-nowrap">
+									<div className="flex items-center gap-2">
+										<SkeletonBlock
+											radius={SkeletonBlockRadius.None}
+											className="h-8 w-8 shrink-0 sm:h-10 sm:w-10"
+										/>
+										<SkeletonBlock className="h-6 w-16" />
+									</div>
+								</TableCell>
 								<TableCell>
 									<SkeletonBlock className="ml-auto h-6 w-12" />
 								</TableCell>

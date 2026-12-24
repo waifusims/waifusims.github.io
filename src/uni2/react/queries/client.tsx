@@ -114,13 +114,14 @@ export async function fetchAggregates(
 function useDataset<T>(
 	queryKey: readonly unknown[],
 	fetcher: (signal?: AbortSignal) => Promise<T>,
+	enabled = true,
 ) {
 	return useQuery({
 		queryKey,
 		queryFn: ({ signal }) => fetcher(signal),
 		// No bundled fallback: the datasets come from the published source,
 		// fetched in the browser only (the static export renders the skeleton).
-		enabled: typeof window !== "undefined",
+		enabled: enabled && typeof window !== "undefined",
 	});
 }
 
@@ -128,8 +129,8 @@ export function useLeaderboards() {
 	return useDataset(queryKeys.leaderboards, fetchLeaderboards);
 }
 
-export function useProfiles() {
-	return useDataset(queryKeys.profiles, fetchProfiles);
+export function useProfiles(enabled = true) {
+	return useDataset(queryKeys.profiles, fetchProfiles, enabled);
 }
 
 export function useAggregates() {

@@ -39,6 +39,51 @@ body:has(.uni2-root) {
   background-color: #0a0b12;
 }
 
+/* Cursor pulse on the character select screen: the red frame and corner
+   wedge transition toward a washed-out red instead of glowing. */
+@keyframes uni2-cursor-pulse-border {
+  0%,
+  100% {
+    border-color: #f54040;
+  }
+  50% {
+    border-color: #f79a9a;
+  }
+}
+
+@keyframes uni2-cursor-pulse-fill {
+  0%,
+  100% {
+    background-color: #f54040;
+  }
+  50% {
+    background-color: #f79a9a;
+  }
+}
+
+.uni2-cursor-pulse-border {
+  animation: uni2-cursor-pulse-border 1s ease-in-out infinite;
+}
+
+.uni2-cursor-pulse-fill {
+  animation: uni2-cursor-pulse-fill 1s ease-in-out infinite;
+}
+
+/* Images fade in on mount; the select art remounts per character, so each
+   switch replays this. */
+@keyframes uni2-image-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.uni2-image-in {
+  animation: uni2-image-in 200ms ease-out;
+}
+
 /* Themed search fields: drop the browser's default clear button and
    decoration (the UNI2 search renders its own). */
 input[type="search"]::-webkit-search-cancel-button,

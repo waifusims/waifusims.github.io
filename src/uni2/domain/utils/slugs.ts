@@ -1,40 +1,28 @@
 // Board path segments for /uni2/rankings/<slug>/. Pure module — imported
 // by server pages (static route generation) as well as client code.
+// Per-character views live on their own pages, so the Rankings page only has
+// the pooled and player boards.
 
-import {
-	CHARACTERS,
-	characterById,
-	characterIdFrom,
-	type CharacterId,
-} from "#src/uni2/domain/models/character";
+export const BOARD_SLUGS: string[] = ["players", "overall"];
 
-export const BOARD_SLUGS: string[] = [
-	"players",
-	"overall",
-	...CHARACTERS.map((c) => c.name.toLowerCase()),
-];
-
-export type BoardView = "player" | "overall" | CharacterId;
+export type BoardView = "player" | "overall";
 
 export function viewToSlug(view: BoardView): string {
-	if (view === "player") return "players";
-	if (view === "overall") return "overall";
-	return characterById(view)?.name.toLowerCase() ?? "overall";
+	return view === "player" ? "players" : "overall";
 }
 
 export function slugToView(slug: string): BoardView | null {
 	if (slug === "players") return "player";
 	if (slug === "overall") return "overall";
-	return characterIdFrom(slug) ?? null;
+	return null;
 }
 
 // Human label for a slug, used for page titles.
 export function slugToLabel(slug: string): string {
 	const view = slugToView(slug);
-	if (view === null) return "IR Rankings";
 	if (view === "player") return "Player Rankings";
 	if (view === "overall") return "All Character Rankings";
-	return characterById(view)?.name ?? "IR Rankings";
+	return "IR Rankings";
 }
 
 // Document title for a board slug — set client-side (virtual pages carry no
@@ -44,4 +32,3 @@ export function slugToTitle(slug: string): string {
 	if (slug === "overall") return "UNI2 All Character Rankings";
 	return `UNI2 ${slugToLabel(slug)} IR Rankings`;
 }
-

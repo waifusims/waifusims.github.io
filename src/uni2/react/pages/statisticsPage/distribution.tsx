@@ -20,11 +20,11 @@ import { Uni2Navbar } from "#src/uni2/react/common/navbar";
 import { Uni2Main } from "#src/uni2/react/common/page";
 import { ACTIVE_UI_ENABLED } from "#src/uni2/domain/models/featureFlags";
 import { LastUpdated } from "#src/uni2/react/common/last-updated";
-import { viewToSlug } from "#src/uni2/domain/utils/slugs";
 import { Skeleton, SkeletonBlock, SkeletonBlockRadius } from "#src/common/react/Skeleton";
 import { formatPercentage } from "#src/common/utils/percentageUtils";
 import { InfoIcon } from "#src/common/react/InfoIcon";
 import { ActivePlayersOnlyToggle } from "#src/uni2/react/common/ActivePlayersOnlyToggle";
+import { ToggleSwitch } from "#src/common/react/ToggleSwitch";
 import { Select } from "#src/common/react/Select";
 import { CharacterIcon } from "#src/uni2/react/common/CharacterIcon";
 import {
@@ -258,14 +258,14 @@ export function IrDistribution({
 	const { lo, hi } = visibleRange([counts], geometry);
 
 	return (
-		<section className="mb-6 border-b border-white/15 pb-6">
+		<section>
 			<div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-white/70">
 				<span className="flex items-center gap-1.5">
 					<span className="h-3 w-3 rounded-sm bg-uni-accent" />
 					{label}
 				</span>
 				<PercentileLegend />
-				{toggle && <span className="ml-auto">{toggle}</span>}
+				{toggle && <span>{toggle}</span>}
 			</div>
 			<div className="h-[240px] w-full">
 				<ResponsiveContainer width="100%" height="100%">
@@ -347,7 +347,8 @@ type PopSortKey =
 	| "irPlayers"
 	| "irRankings"
 	| "games"
-	| "winrate";
+	| "winrate"
+	| "mains";
 type PopSort = { key: PopSortKey; dir: 1 | -1 };
 
 // One rendered popularity row: the dataset row plus the mode-dependent values
@@ -412,23 +413,22 @@ function SortTh({
 }
 
 function CharacterPopularity() {
-	const { popularity, active, activeHistogram, irRankings, irPlayers } =
+	const { popularity, active, activeHistogram, activeUsage, irRankings, irPlayers, irByChar, activeIrByChar } =
 		useStatisticsData();
 	const [sort, setSort] = useState<PopSort>({ key: "players", dir: -1 });
+	const [irOnly, setIrOnly] = useState(false);
 	const [activeOnly, setActiveOnly] = useState(false);
-	const [irOnly] = useState(false);
+	const activeOn = activeOnly && !!active && !!activeUsage;
 	const rows = useMemo(() => {
-		const activeOn = activeOnly && !!active;
-		const totalActive = Object.values(active?.chars ?? {}).reduce(
-			(a, b) => a + b,
-			0,
-		);
+		const activeRankings = activeUsage?.totalRankings ?? 0;
 		const airPlayers = active?.ir ?? 0;
 		const airTotal = active?.irRankings ?? 0;
 		// Active IR rows per character (the active+IR intersection).
 		const activeIr = (id: CharacterId): number | undefined => {
 			const bins = activeHistogram?.chars[id];
-			return bins ? bins.reduce((a, b) => a + b, 0) : undefined;
+			return bins
+				? bins.reduce((a, b) => a + b, 0)
+				: active?.chars[id];
 		};
 		// IR denominators: the active IR totals when the active filter is on,
 		// otherwise the whole IR pool.
@@ -436,6 +436,8 @@ function CharacterPopularity() {
 		const irRowTotal = activeOn ? airTotal : irRankings;
 		const base: PopRow[] = popularity.map((p) => {
 			const air = activeOn ? activeIr(p.id) : undefined;
+			const usage = activeOn ? activeUsage?.byCharacter[p.id] : undefined;
+			const irUsage = activeOn ? activeIrByChar?.[p.id] : irByChar?.[p.id];
 			let players = p.players;
 			let playerPct = p.playerPct;
 			let entryPct = p.entryPct;
@@ -444,29 +446,36 @@ function CharacterPopularity() {
 			let irPct = p.irPct;
 			let games = p.matches;
 			let wins = p.wins;
+			let mains = p.mains;
 			if (activeOn) {
-				players = active?.chars[p.id] ?? 0;
-				playerPct = (players / (active?.total ?? 1)) * 100;
-				entryPct = (players / (totalActive || 1)) * 100;
+				players = usage?.players ?? 0;
+				playerPct = active?.total
+					? (players / active.total) * 100
+					: 0;
+				entryPct = activeRankings
+					? (players / activeRankings) * 100
+					: 0;
 				ir = air ?? 0;
 				irPlayerPct = airPlayers ? (ir / airPlayers) * 100 : 0;
 				irPct = airTotal ? (ir / airTotal) * 100 : 0;
-				// Games follow the active histogram when it has the character.
-				games = air ?? p.matches;
+				games = usage?.matches ?? 0;
+				wins = usage?.wins ?? 0;
+				mains = activeUsage?.mains[p.id] ?? 0;
 			}
 			if (irOnly) {
-				// IR-only view: the histogram count is both the character's IR
-				// player count and its IR row count.
+				// IR-only view: player/ranking counts come from the IR histogram.
+				// Games/wins/mains come from actual IR-ranked player profiles
+				// (and active+IR uses the active IR-ranked subset).
 				const raw = activeOn ? (air ?? p.ir) : p.ir;
 				players = raw;
-				games = raw;
 				ir = raw;
 				playerPct = irPlayerTotal ? (raw / irPlayerTotal) * 100 : 0;
 				entryPct = irRowTotal ? (raw / irRowTotal) * 100 : 0;
 				irPlayerPct = playerPct;
 				irPct = entryPct;
-				// No IR-specific win data yet: the winrate cell shows an em dash.
-				wins = undefined;
+				games = irUsage?.matches ?? (activeOn ? 0 : (p.irMatches ?? 0));
+				wins = irUsage ? irUsage.wins : (activeOn ? undefined : p.irWins);
+				mains = irUsage?.mains;
 			}
 			return {
 				...p,
@@ -478,19 +487,17 @@ function CharacterPopularity() {
 				irPct,
 				games,
 				wins,
+				mains,
 				gamesPct: 0,
 				winPct:
-					wins !== undefined && p.matches
-						? (wins / p.matches) * 100
+					wins !== undefined && games > 0
+						? (wins / games) * 100
 						: -1,
 				rank: 0,
 			};
 		});
-		// Game participation is the row's share of the shown games: all ranked
-		// matches, the active games, or the IR rows in the IR-only view.
-		const totalGames = irOnly
-			? irRowTotal
-			: base.reduce((a, p) => a + p.games, 0);
+		// Game participation is the row's share of the shown games.
+		const totalGames = base.reduce((a, p) => a + p.games, 0);
 		const withPct = base.map((p) => ({
 			...p,
 			gamesPct: totalGames ? (p.games / totalGames) * 100 : 0,
@@ -512,6 +519,8 @@ function CharacterPopularity() {
 					return p.games;
 				case "winrate":
 					return p.winPct;
+				case "mains":
+					return p.mains ?? -1;
 			}
 		};
 		return [...withPct]
@@ -531,10 +540,12 @@ function CharacterPopularity() {
 	}, [
 		sort,
 		activeOnly,
+		activeOn,
 		irOnly,
 		popularity,
 		active,
 		activeHistogram,
+		activeUsage,
 		irRankings,
 		irPlayers,
 	]);
@@ -542,9 +553,18 @@ function CharacterPopularity() {
 		<section>
 			<div className="mb-3 flex flex-wrap items-center justify-between gap-3">
 				<h3 className="text-xl font-semibold">Character Popularity</h3>
-				<span className="inline-flex flex-wrap items-center gap-x-4 gap-y-2">
-					<ActivePlayersOnlyToggle on={activeOnly} onChange={setActiveOnly} />
-				</span>
+			</div>
+			<div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+				<ActivePlayersOnlyToggle
+					on={activeOnly}
+					onChange={setActiveOnly}
+					disabled={!active || !activeHistogram || !activeUsage}
+				/>
+				<ToggleSwitch
+					on={irOnly}
+					onChange={setIrOnly}
+					label="IR-ranked players only"
+				/>
 			</div>
 			<div className="overflow-x-auto">
 				<Table>
@@ -563,11 +583,6 @@ function CharacterPopularity() {
 								sort={sort}
 								setSort={setSort}
 								className="w-32 sm:w-48"
-								hint={
-									irOnly
-										? "Share of IR players who have a ranking on that character"
-										: "Share of all players who have a ranking on that character"
-								}
 							/>
 							<SortTh
 								label="Games"
@@ -575,11 +590,6 @@ function CharacterPopularity() {
 								sort={sort}
 								setSort={setSort}
 								className="w-32 sm:w-48"
-								hint={
-									irOnly
-										? "Share of IR character rankings"
-										: "Share of ranked matches played on that character"
-								}
 							/>
 							<SortTh
 								label="Winrate"
@@ -587,7 +597,14 @@ function CharacterPopularity() {
 								sort={sort}
 								setSort={setSort}
 								className="w-20 sm:w-28"
-								hint="Ranked wins out of ranked matches on that character"
+							/>
+							<SortTh
+								label="Mains"
+								k="mains"
+								sort={sort}
+								setSort={setSort}
+								className="w-20 sm:w-28"
+								hint="The number of players who have the character as their most played in ranked"
 							/>
 							{/* Rankings and IR Rankings are hidden for now; their
 							    row fields stay in PopularityRow so they can return. */}
@@ -598,7 +615,7 @@ function CharacterPopularity() {
 							<TableRow key={p.id} className="hover:bg-white/5">
 								<TableCell className="whitespace-nowrap">
 									<a
-										href={`/uni2/rankings?board=${viewToSlug(p.id)}`}
+										href={`/uni2/characters/${p.id}`}
 										className="flex items-center gap-2 whitespace-nowrap hover:underline"
 									>
 										<CharacterIcon
@@ -633,7 +650,18 @@ function CharacterPopularity() {
 								<TableCell className="w-20 sm:w-28">
 									{p.wins !== undefined ? (
 										<div className="text-right text-xs font-semibold tabular-nums text-white sm:text-sm">
-											{formatPercentage(p.wins ?? 0, p.matches)}
+											{formatPercentage(p.wins ?? 0, p.games)}
+										</div>
+									) : (
+										<div className="text-right text-xs tabular-nums text-white/40 sm:text-sm">
+											--
+										</div>
+									)}
+								</TableCell>
+								<TableCell className="w-20 sm:w-28">
+									{p.mains !== undefined ? (
+										<div className="text-right text-xs font-semibold tabular-nums text-white sm:text-sm">
+											{p.mains.toLocaleString()}
 										</div>
 									) : (
 										<div className="text-right text-xs tabular-nums text-white/40 sm:text-sm">
@@ -774,9 +802,6 @@ function StatisticsSkeleton() {
 					<Table>
 						<TableHead>
 							<TableHeadRow>
-								<TableHeaderCell className="w-16">
-									<SkeletonBlock className="ml-auto h-7 w-10" />
-								</TableHeaderCell>
 								<TableHeaderCell className="whitespace-nowrap">
 									<SkeletonBlock className="h-7 w-24" />
 								</TableHeaderCell>
@@ -789,14 +814,14 @@ function StatisticsSkeleton() {
 								<TableHeaderCell className="w-20 sm:w-28">
 									<SkeletonBlock className="h-7 w-16" />
 								</TableHeaderCell>
+								<TableHeaderCell className="w-20 sm:w-28">
+									<SkeletonBlock className="h-7 w-14" />
+								</TableHeaderCell>
 							</TableHeadRow>
 						</TableHead>
 						<TableBody>
 							{Array.from({ length: 6 }).map((_, i) => (
 								<TableRow key={i}>
-									<TableCell className="w-16">
-										<SkeletonBlock className="ml-auto h-6 w-12" />
-									</TableCell>
 									<TableCell className="whitespace-nowrap">
 										<div className="flex items-center gap-2">
 											<SkeletonBlock
@@ -826,6 +851,12 @@ function StatisticsSkeleton() {
 											<SkeletonBlock className="h-5 w-12" />
 										</div>
 									</TableCell>
+									<TableCell className="w-20 sm:w-28">
+										<div className="flex items-baseline justify-between gap-2">
+											<SkeletonBlock className="h-5 w-10" />
+											<SkeletonBlock className="h-5 w-12" />
+										</div>
+									</TableCell>
 								</TableRow>
 							))}
 						</TableBody>
@@ -846,6 +877,7 @@ export function Uni2Statistics() {
 	const [primary, setPrimary] = useState<string>("all");
 	const [compare, setCompare] = useState<string>("none");
 	const [activeOnly, setActiveOnly] = useState(false);
+	const [activeCardsOnly, setActiveCardsOnly] = useState(false);
 
 
 	if (stats.isLoading) {
@@ -866,10 +898,47 @@ export function Uni2Statistics() {
 		histogram,
 		activeHistogram,
 		active,
+		activeUsage,
 		irRankings,
 		irPlayers,
 	} = stats;
 	const { lo: binLo, width: binWidth, count: binCount } = histogram;
+	const withoutIrPlayers = 100 * (1 - irPlayers / counts.playerbase);
+	const withoutIrRankings = 100 * (1 - irRankings / counts.combos_pooled);
+	const activeRankings = activeUsage?.totalRankings ?? 0;
+	const activeCardStats =
+		active && activeUsage
+			? {
+					totalPlayers: active.total,
+					totalRankings: activeRankings,
+					irPlayers: active.ir ?? 0,
+					irRankings: active.irRankings ?? 0,
+					irPlayerPct: active.total
+						? 100 * (1 - (active.ir ?? 0) / active.total)
+						: 0,
+					irRankingPct: activeRankings
+						? 100 * (1 - (active.irRankings ?? 0) / activeRankings)
+						: 0,
+				}
+			: undefined;
+	const cardsActive = activeCardsOnly && !!activeCardStats;
+	const cards = cardsActive
+		? {
+				totalPlayers: activeCardStats.totalPlayers,
+				totalRankings: activeCardStats.totalRankings,
+				irPlayers: activeCardStats.irPlayers,
+				irRankings: activeCardStats.irRankings,
+				irPlayerPct: activeCardStats.irPlayerPct,
+				irRankingPct: activeCardStats.irRankingPct,
+			}
+		: {
+				totalPlayers: counts.playerbase,
+				totalRankings: counts.combos_pooled,
+				irPlayers,
+				irRankings,
+				irPlayerPct: withoutIrPlayers,
+				irRankingPct: withoutIrRankings,
+			};
 	const overallCounts = histogram.all;
 	const charOptions = characters.map((c) => ({
 		id: c.id,
@@ -882,8 +951,6 @@ export function Uni2Statistics() {
 		if (compare === key) setCompare("none");
 	}
 
-	const withoutIrPlayers = 100 * (1 - irPlayers / counts.playerbase);
-	const withoutIrRankings = 100 * (1 - irRankings / counts.combos_pooled);
 	const series: Series[] = [];
 	let colorIdx = 0;  // palette position among the SHOWN characters, so the
 	                   // two displayed series can never share a color
@@ -938,35 +1005,58 @@ export function Uni2Statistics() {
 		<div className="uni2-root">
 			<Uni2Navbar active="statistics" />
 			<Uni2Main>
-				<div className="mb-6 flex flex-col gap-6">
+				<div className="mb-6 flex flex-col gap-3 border-b border-white/15 pb-6">
+					{ACTIVE_UI_ENABLED && (
+						<div className="flex items-center gap-1.5">
+							<ActivePlayersOnlyToggle
+								on={activeCardsOnly}
+								onChange={setActiveCardsOnly}
+								disabled={!activeCardStats}
+							/>
+							<InfoIcon
+								content={ACTIVE_DEF}
+								label="Active players explanation"
+							/>
+						</div>
+					)}
 					<div className="grid grid-cols-2 gap-2 sm:gap-6 sm:grid-cols-3 lg:grid-cols-6">
-						<Stat label="Total Players" value={counts.playerbase.toLocaleString()} />
-						<Stat label="Total Character Rankings" value={counts.combos_pooled.toLocaleString()} />
-						<Stat label="IR Players" value={irPlayers.toLocaleString()} />
-						<Stat label="IR Character Rankings" value={irRankings.toLocaleString()} />
+						<Stat
+							label="Total Players"
+							value={cards.totalPlayers.toLocaleString()}
+						/>
+						<Stat
+							label="Total Character Rankings"
+							value={cards.totalRankings.toLocaleString()}
+						/>
+						<Stat
+							label="IR Players"
+							value={cards.irPlayers.toLocaleString()}
+						/>
+						<Stat
+							label="IR Character Rankings"
+							value={cards.irRankings.toLocaleString()}
+						/>
 						<Stat
 							label="IR Player Percentile"
-							value={`${withoutIrPlayers.toFixed(1)}%`}
-							hint="Percentage of players that any player with IR is ranked above."
+							value={`${cards.irPlayerPct.toFixed(1)}%`}
+							hint={
+								cardsActive
+									? "Percentage of active players that any active IR player is ranked above."
+									: "Percentage of players that any player with IR is ranked above."
+							}
 						/>
 						<Stat
 							label="IR Character Ranking Percentile"
-							value={`${withoutIrRankings.toFixed(1)}%`}
-							hint="Percentage of character rankings that any IR ranking is ranked above."
+							value={`${cards.irRankingPct.toFixed(1)}%`}
+							hint={
+								cardsActive
+									? "Percentage of active character rankings that any active IR ranking is ranked above."
+									: "Percentage of character rankings that any IR ranking is ranked above."
+							}
 						/>
 					</div>
-					{ACTIVE_UI_ENABLED && active && (
-						<div className="grid grid-cols-2 gap-2 sm:gap-6 sm:grid-cols-3 lg:grid-cols-6">
-							<Stat label="Total Active Players" value={active.total.toLocaleString()} hint={ACTIVE_DEF} />
-							<Stat label="Active Character Rankings" value={Object.values(active.chars).reduce((a, b) => a + b, 0).toLocaleString()} />
-							<Stat label="Active IR Players" value={(active.ir ?? 0).toLocaleString()} />
-							<Stat label="Active IR Character Rankings" value={(active.irRankings ?? 0).toLocaleString()} />
-							<Stat label="Active IR Player Percentile" value={`${(100 * (1 - (active.ir ?? 0) / active.total)).toFixed(1)}%`} hint="Percentage of active players that any active IR player is ranked above." />
-							<Stat label="Active IR Character Ranking Percentile" value={`${(100 * (1 - (active.irRankings ?? 0) / active.total)).toFixed(1)}%`} hint="Percentage of active character rankings that any active IR ranking is ranked above." />
-						</div>
-					)}
 				</div>
-				<section className="mb-6">
+				<section className="mb-6 border-b border-white/15 pb-6">
 					<h3 className="mb-3 text-xl font-semibold">IR Distribution</h3>
 
 					<>
@@ -981,8 +1071,12 @@ export function Uni2Statistics() {
 									</span>
 								))}
 								<PercentileLegend />
-							<span className="ml-auto inline-flex items-center gap-2 text-sm text-white">
-								<ActivePlayersOnlyToggle on={activeOnly} onChange={setActiveOnly} />
+							<span className="inline-flex items-center gap-2 text-sm text-white">
+								<ActivePlayersOnlyToggle
+									on={activeOnly}
+									onChange={setActiveOnly}
+									disabled={!activeHistogram || !activeUsage}
+								/>
 							</span>
 							</div>
 							<div className="h-[300px] w-full">

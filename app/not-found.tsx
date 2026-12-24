@@ -4,7 +4,10 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Uni2IrLeaderboard } from "#src/uni2/react/pages/leaderboardsPage/leaderboard";
 import { PlayerProfilePage } from "#src/uni2/react/pages/playerProfilePage/PlayerProfilePage";
+import { CharacterPage } from "#src/uni2/react/pages/characterPage/CharacterPage";
+import { CharacterSelectPage } from "#src/uni2/react/pages/characterPage/CharacterSelectPage";
 import { Uni2Statistics } from "#src/uni2/react/pages/statisticsPage/distribution";
+import { characterIdFrom, type CharacterId } from "#src/uni2/domain/models/character";
 import { Uni2Navbar } from "#src/uni2/react/common/navbar";
 import { Uni2Main } from "#src/uni2/react/common/page";
 import {
@@ -21,6 +24,8 @@ const CASE_INSENSITIVE_ROUTES = new Set([
 // during render — no state + effect round-trip, so the first render already
 // returns the right view and nothing ever swaps.
 const PLAYER_PATH = /^\/uni2\/player\/([^/]+)\/?$/;
+const CHARACTER_PATH = /^\/uni2\/characters\/([^/]+)\/?$/;
+const CHARACTERS_PATH = /^\/uni2\/characters\/?$/;
 const BOARD_PATH = /^\/uni2\/rankings\/([^/]+)\/?$/;
 const RANKINGS_PATH = /^\/uni2\/rankings\/?$/;
 const STATS_PATH = /^\/uni2\/statistics\/?$/;
@@ -28,6 +33,8 @@ const STATS_PATH = /^\/uni2\/statistics\/?$/;
 type Route =
 	| { kind: "player"; id: string }
 	| { kind: "player-missing" }
+	| { kind: "character"; id: CharacterId }
+	| { kind: "characters" }
 	| { kind: "board"; leaderboardId: BoardView | null }
 	| { kind: "stats" }
 	| { kind: "none" };
@@ -41,6 +48,18 @@ function resolveRoute(path: string, search: string): Route {
 		const id = q.get("id") ?? q.get("steamid");
 		if (id) return { kind: "player", id };
 	}
+
+	// Character pages: /uni2/characters/<id>/ or /uni2/character?id=...
+	const character = path.match(CHARACTER_PATH);
+	if (character) {
+		const id = characterIdFrom(decodeURIComponent(character[1]));
+		if (id !== undefined) return { kind: "character", id };
+	}
+	if (/^\/uni2\/character\/?$/.test(path)) {
+		const id = characterIdFrom(new URLSearchParams(search).get("id"));
+		if (id !== undefined) return { kind: "character", id };
+	}
+	if (CHARACTERS_PATH.test(path)) return { kind: "characters" };
 
 	if (STATS_PATH.test(path)) return { kind: "stats" };
 
@@ -135,7 +154,12 @@ export default function NotFoundPage() {
 			const want = `/uni2/player?id=${encodeURIComponent(route.id)}`;
 			if (full !== want) window.history.replaceState(null, "", want);
 		}
-		// Default titles for the virtual pages (profile overrides with its name).
+		if (route?.kind === "character") {
+			const want = `/uni2/characters/${route.id}`;
+			if (full !== want) window.history.replaceState(null, "", want);
+		}
+		// Default titles for the virtual pages (profile and character pages
+		// override with the player/character name).
 		if (route?.kind === "stats") document.title = "UNI2 Stats - Statistics";
 		else if (route?.kind === "board") document.title = "UNI2 Stats - Rankings";
 	}, [route, router]);
@@ -146,6 +170,12 @@ export default function NotFoundPage() {
 
 	if (route?.kind === "player") {
 		return <PlayerProfilePage playerId={route.id} />;
+	}
+	if (route?.kind === "character") {
+		return <CharacterPage characterId={route.id} />;
+	}
+	if (route?.kind === "characters") {
+		return <CharacterSelectPage />;
 	}
 	if (route?.kind === "board") {
 		// Key on the board: the page owns its selected view as state, so

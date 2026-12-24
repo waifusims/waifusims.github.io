@@ -936,6 +936,7 @@ export function PlayerProfilePage({ playerId }: { playerId: string }) {
 						</TableHead>
 						<TableBody>
 							{tableRows.map(({ overallRank, charPlayers, matches, wins, ...r }, i) => {
+								const boardCid = charIdByName.get(r.board);
 								return (
 									<TableRow
 										key={`${r.steamid}-${r.board}-${i}`}
@@ -949,11 +950,15 @@ export function PlayerProfilePage({ playerId }: { playerId: string }) {
 												</span>
 											) : (
 												<a
-													href={`/uni2/rankings?board=${r.board.toLowerCase()}`}
+													href={
+														boardCid === undefined
+															? `/uni2/rankings?board=${r.board.toLowerCase()}`
+															: `/uni2/characters/${boardCid}`
+													}
 													className="flex items-center gap-2 whitespace-nowrap hover:underline"
 												>
 													<CharacterIcon
-														characterId={charIdByName.get(r.board)}
+														characterId={boardCid}
 														className="h-8 w-8 sm:h-10 sm:w-10"
 													/>
 													{r.board}

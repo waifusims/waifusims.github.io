@@ -5,6 +5,7 @@
 // export); the active entry follows the route the page was opened on.
 const ITEMS = [
 	{ key: "leaderboards", href: "/uni2/rankings", label: "Rankings" },
+	{ key: "characters", href: "/uni2/characters", label: "Characters" },
 	{ key: "statistics", href: "/uni2/statistics", label: "Statistics" },
 ] as const;
 
@@ -23,16 +24,29 @@ const SPLASH_TEXT = SPLASH_LINES.join(" ");
 export function Uni2Navbar({
 	active,
 	playerHref,
+	characterHref,
+	characterLabel,
 }: {
-	active: (typeof ITEMS)[number]["key"] | "player";
+	active: (typeof ITEMS)[number]["key"] | "player" | "character";
 	playerHref?: string;
+	characterHref?: string;
+	characterLabel?: string;
 }) {
-	// The player tab only exists on player pages; everywhere else the nav is
-	// just the two top-level entries.
+	// The player and character tabs only exist on their own pages; everywhere
+	// else the nav is just the top-level entries.
 	const items = [
 		...ITEMS,
 		...(active === "player" && playerHref
 			? [{ key: "player" as const, href: playerHref, label: "Player Profile" }]
+			: []),
+		...(characterHref
+			? [
+					{
+						key: "character" as const,
+						href: characterHref,
+						label: characterLabel ?? "Character",
+					},
+				]
 			: []),
 	];
 	return (
@@ -75,7 +89,7 @@ export function Uni2Navbar({
 							aria-current={isActive ? "page" : undefined}
 							// -mb-px lets the active underline sit on top of the
 							// navbar's own bottom border instead of above it.
-							className={`-mb-px flex items-center border-b-2 px-4 text-[15px] font-medium transition-colors text-nowrap ${
+							className={`-mb-px flex items-center border-b-2 px-2 py-2 text-sm font-medium transition-colors text-nowrap sm:px-4 sm:py-2.5 sm:text-[15px] ${
 								isActive
 									? "border-uni-accent text-white"
 									: "border-transparent text-white/60 hover:text-white"
