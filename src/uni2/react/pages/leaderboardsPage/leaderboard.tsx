@@ -480,8 +480,10 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 						No players match “{query}”.
 					</p>
 				) : (
-					<div className="overflow-x-auto">
-						<Table>
+					<>
+						<Pagination page={safePage} pageCount={pageCount} onChange={setPage} />
+						<div className="overflow-x-auto">
+							<Table>
 						<TableHead>
 							<TableHeadRow>
 								<TableHeaderCell className="w-16">Rank</TableHeaderCell>
@@ -602,8 +604,9 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 						</TableBody>
 					</Table>
 					</div>
+						<Pagination page={safePage} pageCount={pageCount} onChange={setPage} />
+					</>
 				)}
-				<Pagination page={safePage} pageCount={pageCount} onChange={setPage} />
 				<div className="mt-6 flex justify-center text-xs text-white/60">
 					<LastUpdated epoch={generatedAt} />
 				</div>
@@ -634,6 +637,25 @@ function LeaderboardSkeleton() {
 			<SkeletonBlock className="mb-3 h-7 w-20" />
 			<div className="mb-4 flex items-center gap-3">
 				<SkeletonBlock radius={SkeletonBlockRadius.Medium} className="h-[42px] w-full max-w-xs" />
+				<span className="inline-flex items-center gap-2">
+					<SkeletonBlock radius={SkeletonBlockRadius.Full} className="h-5 w-9" />
+					<SkeletonBlock className="h-4 w-28" />
+				</span>
+			</div>
+			<div className="mt-4 flex items-center justify-between gap-1 sm:gap-3">
+				<div className="flex items-center gap-1 sm:gap-2">
+					<SkeletonBlock radius={SkeletonBlockRadius.Medium} className="h-[34px] w-[34px] sm:h-[38px] sm:w-[42px]" />
+					<SkeletonBlock radius={SkeletonBlockRadius.Medium} className="h-[34px] w-[34px] sm:h-[38px] sm:w-[42px]" />
+				</div>
+				<div className="flex items-center gap-1 sm:gap-2">
+					<SkeletonBlock className="h-4 w-8 sm:h-5 sm:w-10" />
+					<SkeletonBlock radius={SkeletonBlockRadius.Medium} className="h-6 w-10 sm:h-[34px] sm:w-16" />
+					<SkeletonBlock className="h-4 w-10 sm:h-5 sm:w-12" />
+				</div>
+				<div className="flex items-center gap-1 sm:gap-2">
+					<SkeletonBlock radius={SkeletonBlockRadius.Medium} className="h-[34px] w-[34px] sm:h-[38px] sm:w-[42px]" />
+					<SkeletonBlock radius={SkeletonBlockRadius.Medium} className="h-[34px] w-[34px] sm:h-[38px] sm:w-[42px]" />
+				</div>
 			</div>
 			<div className="overflow-x-auto">
 				<Table>

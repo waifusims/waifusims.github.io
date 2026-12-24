@@ -317,8 +317,10 @@ export function CharacterPage({ characterId }: { characterId: CharacterId }) {
 							No IR rankings for this character in this snapshot.
 						</p>
 					) : (
-						<div className="overflow-x-auto">
-							<Table>
+						<>
+							<Pagination page={safePage} pageCount={pageCount} onChange={setPage} />
+							<div className="overflow-x-auto">
+								<Table>
 								<TableHead>
 									<TableHeadRow>
 										<TableHeaderCell className="w-16">Rank</TableHeaderCell>
@@ -371,8 +373,9 @@ export function CharacterPage({ characterId }: { characterId: CharacterId }) {
 								</TableBody>
 							</Table>
 						</div>
+							<Pagination page={safePage} pageCount={pageCount} onChange={setPage} />
+						</>
 					)}
-					<Pagination page={safePage} pageCount={pageCount} onChange={setPage} />
 				</section>
 
 				<div className="mt-6 flex justify-center text-xs text-white/60">
@@ -428,6 +431,27 @@ function CharacterPageSkeleton() {
 				<div className="mb-3 flex flex-wrap items-baseline justify-between gap-3">
 					<SkeletonBlock className="h-7 w-24" />
 				</div>
+				<div className="mb-3 flex">
+					<span className="inline-flex items-center gap-2">
+						<SkeletonBlock radius={SkeletonBlockRadius.Full} className="h-5 w-9" />
+						<SkeletonBlock className="h-4 w-28" />
+					</span>
+				</div>
+				<div className="mt-4 flex items-center justify-between gap-1 sm:gap-3">
+					<div className="flex items-center gap-1 sm:gap-2">
+						<SkeletonBlock radius={SkeletonBlockRadius.Medium} className="h-[34px] w-[34px] sm:h-[38px] sm:w-[42px]" />
+						<SkeletonBlock radius={SkeletonBlockRadius.Medium} className="h-[34px] w-[34px] sm:h-[38px] sm:w-[42px]" />
+					</div>
+					<div className="flex items-center gap-1 sm:gap-2">
+						<SkeletonBlock className="h-4 w-8 sm:h-5 sm:w-10" />
+						<SkeletonBlock radius={SkeletonBlockRadius.Medium} className="h-6 w-10 sm:h-[34px] sm:w-16" />
+						<SkeletonBlock className="h-4 w-10 sm:h-5 sm:w-12" />
+					</div>
+					<div className="flex items-center gap-1 sm:gap-2">
+						<SkeletonBlock radius={SkeletonBlockRadius.Medium} className="h-[34px] w-[34px] sm:h-[38px] sm:w-[42px]" />
+						<SkeletonBlock radius={SkeletonBlockRadius.Medium} className="h-[34px] w-[34px] sm:h-[38px] sm:w-[42px]" />
+					</div>
+				</div>
 				<div className="overflow-x-auto">
 					<Table>
 						<TableHead>
@@ -471,6 +495,21 @@ function CharacterPageSkeleton() {
 							))}
 						</TableBody>
 					</Table>
+				</div>
+				<div className="mt-4 flex items-center justify-between gap-1 sm:gap-3">
+					<div className="flex items-center gap-1 sm:gap-2">
+						<SkeletonBlock radius={SkeletonBlockRadius.Medium} className="h-[34px] w-[34px] sm:h-[38px] sm:w-[42px]" />
+						<SkeletonBlock radius={SkeletonBlockRadius.Medium} className="h-[34px] w-[34px] sm:h-[38px] sm:w-[42px]" />
+					</div>
+					<div className="flex items-center gap-1 sm:gap-2">
+						<SkeletonBlock className="h-4 w-8 sm:h-5 sm:w-10" />
+						<SkeletonBlock radius={SkeletonBlockRadius.Medium} className="h-6 w-10 sm:h-[34px] sm:w-16" />
+						<SkeletonBlock className="h-4 w-10 sm:h-5 sm:w-12" />
+					</div>
+					<div className="flex items-center gap-1 sm:gap-2">
+						<SkeletonBlock radius={SkeletonBlockRadius.Medium} className="h-[34px] w-[34px] sm:h-[38px] sm:w-[42px]" />
+						<SkeletonBlock radius={SkeletonBlockRadius.Medium} className="h-[34px] w-[34px] sm:h-[38px] sm:w-[42px]" />
+					</div>
 				</div>
 			</section>
 			<div className="mt-6 flex justify-center">
