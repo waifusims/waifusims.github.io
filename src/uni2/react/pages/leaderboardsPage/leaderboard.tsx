@@ -42,6 +42,8 @@ import {
 } from "#src/uni2/react/common/Table";
 import { Select, type SelectOption } from "#src/common/react/Select";
 import { Pagination } from "#src/uni2/react/common/Pagination";
+import { InfoIcon } from "#src/common/react/InfoIcon";
+import { ACTIVE_DEFINITION } from "#src/uni2/domain/data/copy";
 
 const PAGE_SIZE = 50;
 
@@ -278,6 +280,10 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 									on={activeOnly}
 									onChange={setActiveOnly}
 									disabled={!activeHistogram}
+								/>
+								<InfoIcon
+									content={ACTIVE_DEFINITION}
+									label="Active players explanation"
 								/>
 							</span>
 						}

@@ -41,6 +41,7 @@ import {
 	characterIdFrom,
 	type CharacterId,
 } from "#src/uni2/domain/models/character";
+import { ACTIVE_DEFINITION } from "#src/uni2/domain/data/copy";
 
 // IR distribution charts, normalized to each series' own population (so a
 // small character board compares against the whole pool), with a percentile
@@ -678,9 +679,6 @@ function CharacterPopularity() {
 	);
 }
 
-const ACTIVE_DEF =
-	"Players who have played a ranked match within the last 30 days";
-
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
 	return (
 		<div className="relative rounded-lg border border-white/15 bg-white/[0.03] px-3 py-2 sm:px-4 sm:py-3">
@@ -1007,14 +1005,14 @@ export function Uni2Statistics() {
 			<Uni2Main>
 				<div className="mb-6 flex flex-col gap-3 border-b border-white/15 pb-6">
 					{ACTIVE_UI_ENABLED && (
-						<div className="flex items-center gap-1.5">
+						<div className="flex items-center gap-2">
 							<ActivePlayersOnlyToggle
 								on={activeCardsOnly}
 								onChange={setActiveCardsOnly}
 								disabled={!activeCardStats}
 							/>
 							<InfoIcon
-								content={ACTIVE_DEF}
+								content={ACTIVE_DEFINITION}
 								label="Active players explanation"
 							/>
 						</div>

@@ -28,6 +28,8 @@ const PAGE_SIZE = 20;
 import { Uni2Navbar } from "#src/uni2/react/common/navbar";
 import { Uni2Main } from "#src/uni2/react/common/page";
 import { LastUpdated } from "#src/uni2/react/common/last-updated";
+import { InfoIcon } from "#src/common/react/InfoIcon";
+import { ACTIVE_DEFINITION } from "#src/uni2/domain/data/copy";
 
 // Per-character placement of the full art in the header. Defaults to the left
 // edge of the art area (tucked under the name); set "center" or "right" for
@@ -217,11 +219,15 @@ export function CharacterPage({ characterId }: { characterId: CharacterId }) {
 					{/* Headline numbers, kept in the title area instead of cards. */}
 					<div className="relative z-10 col-start-2 row-start-1 flex flex-col items-end justify-end gap-1 pb-5 text-right">
 						{ACTIVE_UI_ENABLED && (
-							<div className="flex">
+							<div className="flex items-center gap-2">
 								<ActivePlayersOnlyToggle
 									on={activeOnly}
 									onChange={setActiveOnly}
 									disabled={!activeUsage}
+								/>
+								<InfoIcon
+									content={ACTIVE_DEFINITION}
+									label="Active players explanation"
 								/>
 							</div>
 						)}

@@ -801,7 +801,7 @@ export function PlayerProfilePage({ playerId }: { playerId: string }) {
 							return (
 								<p className="mt-1 flex flex-col text-xs text-white sm:text-sm">
 									<span className="flex items-center gap-1.5">
-										Last online: {prof ? relative(now, prof.u) : "unknown"}
+										<span className="font-bold">Last online:</span> {prof ? relative(now, prof.u) : "unknown"}
 										<InfoIcon
 											content={
 												prof
@@ -812,12 +812,12 @@ export function PlayerProfilePage({ playerId }: { playerId: string }) {
 										/>
 									</span>
 									<span className="flex items-center gap-1.5">
-										Last ranked match:{" "}
+										<span className="font-bold">Last ranked game:</span>{" "}
 										{hasMatch ? relative(now, matchEpoch(m)) : "unknown"}
 										{hasMatch && (
 											<InfoIcon
 												content={matchDate(m)}
-												label="Exact last ranked match time"
+												label="Exact last ranked game time"
 											/>
 										)}
 										{ACTIVE_UI_ENABLED && (!hasMatch || now / 1000 - matchEpoch(m) > 30 * 86400) && (
@@ -826,7 +826,7 @@ export function PlayerProfilePage({ playerId }: { playerId: string }) {
 												<InfoIcon
 													content={
 														hasMatch
-															? "No ranked match in the last 30 days"
+															? "No ranked games played in the last 30 days. Player activity is refreshed daily."
 															: "Profile data for this player is not available, so they are treated as inactive"
 													}
 													label="Inactive explanation"

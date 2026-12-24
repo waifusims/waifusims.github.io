@@ -1,0 +1,1 @@
+export const ACTIVE_DEFINITION = "Players who have played a ranked game within the last 30 days. Player activity is refreshed daily.";
