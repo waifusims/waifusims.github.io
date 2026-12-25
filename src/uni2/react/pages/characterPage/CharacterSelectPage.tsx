@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
 	CHARACTERS,
 	CharacterId,
@@ -177,6 +177,34 @@ const CURSOR_LABEL_SHADOW = [
 // a phone.
 export function CharacterSelectPage() {
 	const [selected, setSelected] = useState<CharacterId | null>(null);
+
+	// The full-body art only renders from `sm` up; the phone layout drops it
+	// entirely. Preload it on desktop once the page's own images have loaded,
+	// so hovering a tile shows the character immediately without phones paying
+	// for images they never display.
+	useEffect(() => {
+		const desktop = window.matchMedia("(min-width: 640px)");
+		const preloaded = new Map<string, HTMLImageElement>();
+		function preload(): void {
+			if (!desktop.matches) return;
+			for (const c of CHARACTERS) {
+				const src = fullArtPath(c.id);
+				if (!src || preloaded.has(src)) continue;
+				const img = new Image();
+				img.fetchPriority = "low";
+				img.src = src;
+				preloaded.set(src, img);
+			}
+		}
+		if (document.readyState === "complete") preload();
+		else window.addEventListener("load", preload, { once: true });
+		desktop.addEventListener("change", preload);
+		return () => {
+			window.removeEventListener("load", preload);
+			desktop.removeEventListener("change", preload);
+		};
+	}, []);
+
 	const character = selected
 		? (CHARACTERS.find((c) => c.id === selected) ?? null)
 		: null;
