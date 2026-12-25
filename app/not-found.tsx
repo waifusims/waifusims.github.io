@@ -120,6 +120,16 @@ export default function NotFoundPage() {
 			const href = a.getAttribute("href") ?? "";
 			if (!href.startsWith("/") || (a.target && a.target !== "_self")) return;
 			e.preventDefault();
+			// Navigating to the view already shown is a no-op: pushing it
+			// would duplicate the current history entry (back goes nowhere).
+			const viewOf = (url: URL): string => {
+				let p = url.pathname.replace(/\/+$/, "") || "/";
+				// Bare /uni2 canonicalizes onto the rankings entry point.
+				if (p === "/uni2") p = "/uni2/rankings";
+				return `${p}${url.search}${url.hash}`;
+			};
+			const dest = new URL(href, window.location.href);
+			if (viewOf(dest) === viewOf(new URL(window.location.href))) return;
 			window.history.pushState(null, "", href);
 			// A new view starts at the top; without this the old scroll
 			// position carries across the client-side navigation.

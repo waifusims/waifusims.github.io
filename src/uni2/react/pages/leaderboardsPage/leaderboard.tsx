@@ -44,7 +44,6 @@ import {
 	TableHeaderCell,
 	TableRow,
 } from "#src/uni2/react/common/Table";
-import { Select, type SelectOption } from "#src/common/react/Select";
 import { Pagination } from "#src/uni2/react/common/Pagination";
 import { InfoIcon } from "#src/common/react/InfoIcon";
 import { ACTIVE_DEFINITION } from "#src/uni2/domain/data/copy";
@@ -137,14 +136,6 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 			"",
 			`/uni2/rankings?board=${viewToSlug(v)}`,
 		);
-	}
-
-	const leaderboardSelectOptions: SelectOption[] = [
-		{ id: "overall", label: "All Character Rankings" },
-		{ id: "player", label: "Player Rankings" },
-	];
-	function selectBoard(id: string): void {
-		selectView(id === "player" ? "player" : "overall");
 	}
 
 	const board: { entries: number; rows: IrPlayer[] } =
@@ -271,16 +262,7 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 		<div className="uni2-root">
 			<Uni2Navbar active="leaderboards" />
 			<Uni2Main>
-				<div className="mb-5 sm:hidden">
-					<Select
-						label="Rankings"
-						value={selectedLeaderboardId}
-						options={leaderboardSelectOptions}
-						onChange={selectBoard}
-					/>
-				</div>
-
-				<nav className="mb-5 hidden flex-wrap gap-2 sm:flex">
+				<nav className="mb-5 flex flex-wrap gap-2">
 					<Chip
 							active={selectedLeaderboardId === "overall"}
 							onClick={() => selectView("overall")}
@@ -621,12 +603,7 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 function LeaderboardSkeleton() {
 	return (
 		<Skeleton>
-			{/* Mobile gets the Select, sm+ gets the chip row. */}
-			<div className="mb-5 flex items-center gap-2 sm:hidden">
-				<SkeletonBlock className="h-5 w-12" />
-				<SkeletonBlock radius={SkeletonBlockRadius.Medium} className="h-9 w-[200px]" />
-			</div>
-			<nav className="mb-5 hidden flex-wrap gap-2 sm:flex">
+			<nav className="mb-5 flex flex-wrap gap-2">
 				<SkeletonBlock radius={SkeletonBlockRadius.Full} className="h-9 w-[210px]" />
 				<SkeletonBlock radius={SkeletonBlockRadius.Full} className="h-9 w-[185px]" />
 			</nav>
