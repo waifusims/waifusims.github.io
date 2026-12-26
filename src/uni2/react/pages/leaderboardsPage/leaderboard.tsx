@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { IrPlayer, RipData } from "#src/uni2/domain/models/data";
 import {
 	characterById,
@@ -32,7 +34,6 @@ import {
 	size,
 	useFloating,
 } from "@floating-ui/react";
-import { viewToSlug, type BoardView } from "#src/uni2/domain/utils/slugs";
 import { ActivePlayersOnlyToggle } from "#src/uni2/react/common/ActivePlayersOnlyToggle";
 import { CharacterIcon } from "#src/uni2/react/common/CharacterIcon";
 import {
@@ -50,27 +51,38 @@ import { ACTIVE_DEFINITION } from "#src/uni2/domain/data/copy";
 
 const PAGE_SIZE = 50;
 
-// A board row: an IR row straight from the snapshot, or a RIP-only row
-// appended below the IR section (players without IR — sorted by RIP; in-game
-// rank tiers D4..S+1 will re-sort these once available).
-type Row = IrPlayer & { ripOnly?: boolean };
+export enum LeaderboardId {
+	Player = "player",
+	Overall = "overall",
+}
 
-// The row's RIP score from the per-player index: the overall RIP on Player
-// Rankings (board027 = each player's highest per-char RIP), the char's RIP
-// on char boards and the combined board. Null when the player has no RIP
-// record there (e.g. Zohar, which has no RIP board).
-function ripOf(r: Row, view: BoardView, rip: RipData): number | null {
+function leaderboardIdToQueryValue(leaderboardId: LeaderboardId): string {
+	return leaderboardId === LeaderboardId.Player ? "players" : "overall";
+}
+
+export function queryValueToLeaderboardId(queryValue: string): LeaderboardId | null {
+	if (queryValue === "players") return LeaderboardId.Player;
+	if (queryValue === "overall") return LeaderboardId.Overall;
+	return null;
+}
+
+type Row = IrPlayer & { ripOnly?: boolean };
+function ripOf(r: Row, view: LeaderboardId, rip: RipData): number | null {
 	if (r.ripOnly) return r.ir; // tail rows carry their RIP in `ir`
 	const entry = rip.players[baselinePlayerId(r.steamid)];
 	if (!entry) return null;
-	if (view === "player") return entry.o?.[0] ?? null;
+	if (view === LeaderboardId.Player) return entry.o?.[0] ?? null;
 	if (r.char_id !== null) return entry.c[r.char_id]?.[0] ?? null;
 	return entry.o?.[0] ?? null;
 }
 
-// The board comes from the route (/uni2/rankings/<slug>/) and initializes
-// the view synchronously — no load flicker. Chip clicks rewrite the path.
-export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView | null }) {
+export function Uni2IrLeaderboard({
+	leaderboardId,
+}: {
+	leaderboardId: LeaderboardId | null;
+}) {
+	const router = useRouter();
+	const targetLeaderboardId = leaderboardId ?? LeaderboardId.Overall;
 	const {
 		isLoading,
 		generatedAt,
@@ -84,7 +96,6 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 		personas,
 		charsBySid,
 	} = useLeaderboardData();
-	const [selectedLeaderboardId, setSelectedLeaderboardId] = useState<BoardView>(leaderboardId ?? "overall");
 	const [query, setQuery] = useState("");
 	const [activeOnly, setActiveOnly] = useState(false);
 	const [activeTableOnly, setActiveTableOnly] = useState(false);
@@ -98,10 +109,6 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 			offset(4),
 			flip({ padding: 8 }),
 			shift({ padding: 8 }),
-			// Width stays ours (the list is wider than the input), but the
-			// height must fit the space actually visible on the side the
-			// popover opens. The on-screen keyboard shrinks the visual
-			// viewport without resizing the layout viewport, so clamp to it.
 			size({
 				padding: 8,
 				apply({ elements, placement, availableHeight }) {
@@ -122,36 +129,30 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 	const identities = useIdentities();
 	const nameOf = useMemo(() => makeNameResolver(identities), [identities]);
 
-	// Virtual pages carry no prerendered metadata — the document title
-	// follows the board selected from the URL.
 	useEffect(() => {
 		document.title = "UNI2 Stats - Rankings";
-	}, [selectedLeaderboardId]);
+	}, []);
 
-	function selectView(v: BoardView): void {
-		setSelectedLeaderboardId(v);
+	function selectView(v: LeaderboardId): void {
 		setPage(0);
-		window.history.replaceState(
-			null,
-			"",
-			`/uni2/rankings?board=${viewToSlug(v)}`,
+		void router.replace(
+			`/uni2/rankings?board=${leaderboardIdToQueryValue(v)}`,
+			{
+				scroll: false,
+			},
 		);
 	}
 
 	const board: { entries: number; rows: IrPlayer[] } =
-		selectedLeaderboardId === "player"
+		targetLeaderboardId === LeaderboardId.Player
 			? overallBoard
 			: { entries: combinedRows.length, rows: combinedRows };
 
-	// Percentile denominator depends on what the shown rank counts: the
-	// Overall rank counts every player x character entry; the Player Rankings
-	// count is against the entire playerbase (players without IR sit below).
-	// Precomputed histogram for whatever board is shown (step 2 output).
 	const hist =
 		activeOnly && activeHistogram ? activeHistogram : histogram;
 	const irDistCounts =
-		selectedLeaderboardId === "overall" ? hist.all : hist.overall;
-	const distLabel = selectedLeaderboardId === "overall" ? "Rankings" : "Players";
+		targetLeaderboardId === LeaderboardId.Overall ? hist.all : hist.overall;
+	const distLabel = targetLeaderboardId === LeaderboardId.Overall ? "Rankings" : "Players";
 
 	const activeIds = useMemo(
 		() => activeSteamIds(profiles, profilesGeneratedAt),
@@ -160,14 +161,14 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 
 	const ripDist = useMemo(() => {
 		const activeFilter = activeOnly && !!profiles;
-		if (selectedLeaderboardId === "player") {
+		if (targetLeaderboardId === LeaderboardId.Player) {
 			const values: number[] = [];
 			for (const entry of Object.values(ripData.players)) {
 				if (entry.o && (!activeFilter || activeIds.has(entry.s))) values.push(entry.o[0]);
 			}
 			return buildRatingHistogram(values);
 		}
-		// All Character Rankings: one entry per player-character RIP record.
+
 		const values: number[] = [];
 		for (const entry of Object.values(ripData.players)) {
 			if (activeFilter && !activeIds.has(entry.s)) continue;
@@ -176,14 +177,11 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 			}
 		}
 		return buildRatingHistogram(values);
-	}, [ripData, selectedLeaderboardId, activeOnly, profiles, activeIds]);
+	}, [ripData, targetLeaderboardId, activeOnly, profiles, activeIds]);
 
 	const distCounts = ratingMode === "rip" ? ripDist.counts : irDistCounts;
 	const distGeometry = ratingMode === "rip" ? ripDist.geometry : hist;
 
-	// RIP-only rows below the IR section: [steamid, rip, rank] tuples with
-	// display ranks continuing after the IR rows. Persona + avatar come from
-	// the transform's personas map, so these render like any other row.
 	const tailRows = useMemo<Row[]>(() => {
 		const bare = (rank: number, sid: string, ir: number, cid: CharacterId | null): Row => {
 			const persona = personas[sid] ?? null;
@@ -198,7 +196,7 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 				ripOnly: true,
 			};
 		};
-		if (selectedLeaderboardId === "player") {
+		if (targetLeaderboardId === LeaderboardId.Player) {
 			return ripData.player_tail.map(([sid, ir, rank, cid]) =>
 				bare(rank, sid, ir, cid),
 			);
@@ -206,17 +204,13 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 		return ripData.combined_tail.map(([sid, cid, ir, rank]) =>
 			bare(rank, sid, ir, cid),
 		);
-	}, [selectedLeaderboardId, personas, ripData]);
+	}, [targetLeaderboardId, personas, ripData]);
 
-	// IR rows first, RIP-only rows below — one list so search, percentiles
-	// and pagination span the whole board.
 	const allRows = useMemo<Row[]>(
 		() => [...(board.rows as Row[]), ...tailRows],
 		[board.rows, tailRows],
 	);
 
-	// The active table filter uses the profiles snapshot's own 30-day window,
-	// matching the published active summary and histogram.
 	const canFilterActive = !!profiles;
 
 	const rows = useMemo(() => {
@@ -238,8 +232,6 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 			.sort((a, b) => a.rank - b.rank);
 	}, [allRows, query, nameOf, activeTableOnly, activeIds, canFilterActive]);
 
-	// 50 rows per page so the boards stay scannable; search and board
-	// switches always restart at the first page.
 	const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
 	const safePage = Math.min(page, pageCount - 1);
 	const pageRows = rows.slice(
@@ -264,15 +256,15 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 			<Uni2Main>
 				<nav className="mb-5 flex flex-wrap gap-2">
 					<Chip
-							active={selectedLeaderboardId === "overall"}
-							onClick={() => selectView("overall")}
+							active={targetLeaderboardId === LeaderboardId.Overall}
+							onClick={() => selectView(LeaderboardId.Overall)}
 						>
 							All Character Rankings
 							<Tooltip content="Includes separate entries for every character a player has played in ranked."><span className="inline-flex"><svg viewBox="0 0 16 16" className="h-4 w-4 text-white/40" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><circle cx="8" cy="8" r="6.5" /><path d="M8 7.4v3.8" /><circle cx="8" cy="4.8" r="1" fill="currentColor" stroke="none" /></svg></span></Tooltip>
 						</Chip>
 					<Chip
-							active={selectedLeaderboardId === "player"}
-							onClick={() => selectView("player")}
+							active={targetLeaderboardId === LeaderboardId.Player}
+							onClick={() => selectView(LeaderboardId.Player)}
 						>
 							Player Rankings
 							<Tooltip content="Includes only one entry per player based on their highest IR (or RIP if they do not have any IR). Similar to the in-game “All Characters” leaderboards for IR and RIP."><span className="inline-flex"><svg viewBox="0 0 16 16" className="h-4 w-4 text-white/40" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><circle cx="8" cy="8" r="6.5" /><path d="M8 7.4v3.8" /><circle cx="8" cy="4.8" r="1" fill="currentColor" stroke="none" /></svg></span></Tooltip>
@@ -361,8 +353,6 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 						{searchOpen &&
 							query.trim() !== "" &&
 							(() => {
-								// Typeahead: the first distinct players among the
-								// filtered rows (one row per player, not per combo).
 								const seen = new Set<string>();
 								const picks: Row[] = [];
 								for (const r of rows) {
@@ -492,13 +482,11 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 												r.steamid,
 												r.name,
 											);
-											// Never show a raw Steam id: fall back to the
-											// opaque player id the abstraction mints.
 											const primary =
 												resolved || `p${baselinePlayerId(r.steamid)}`;
 											return (
 												<div className="flex items-center gap-2.5">
-													<a
+													<Link
 														href={`/uni2/player?id=${playerId}`}
 														aria-label="Player profile"
 														className="shrink-0"
@@ -517,9 +505,9 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 																<SteamIcon className="h-4 w-4 text-white/40 sm:h-5 sm:w-5" />
 															</span>
 														)}
-													</a>
+													</Link>
 													<div className="flex min-w-0 flex-col">
-														<a
+														<Link
 															href={`/uni2/player?id=${playerId}`}
 															className="min-w-0 hover:underline"
 														>
@@ -537,7 +525,7 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 																	</span>
 																)}
 															</span>
-														</a>
+														</Link>
 																											</div>
 												</div>
 											);
@@ -545,7 +533,7 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 									</TableCell>
 									<TableCell className="w-0 whitespace-nowrap">
 										{r.char ? (
-											<a
+											<Link
 												href={
 													cid === undefined
 														? `/uni2/rankings?board=${r.char.toLowerCase()}`
@@ -558,7 +546,7 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 													className="h-8 w-8 sm:h-10 sm:w-10"
 												/>
 												{r.char}
-											</a>
+											</Link>
 										) : (
 											// board027 records an overall RIP but no
 											// per-character row exists to attribute it.
@@ -576,7 +564,7 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 										}`}
 									>
 										{(() => {
-											const rip = ripOf(r, selectedLeaderboardId, ripData);
+											const rip = ripOf(r, targetLeaderboardId, ripData);
 											return rip === null ? "-" : rip.toLocaleString();
 										})()}
 									</TableCell>
@@ -597,9 +585,6 @@ export function Uni2IrLeaderboard({ leaderboardId }: { leaderboardId: BoardView 
 	);
 }
 
-// Loading placeholder mirroring the board page: the board picker, IR
-// distribution, search row and the rankings table at its real column widths
-// and row height (square avatar), plus the pager and last-updated line.
 function LeaderboardSkeleton() {
 	return (
 		<Skeleton>

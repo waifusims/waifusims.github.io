@@ -30,8 +30,6 @@ export enum SkeletonBlockRoundness {
 
 export interface SkeletonBlockProps {
 	className?: string;
-	// sm = text/table bars, none = avatars/icons, md = inputs/buttons,
-	// full = pills and switch tracks.
 	radius?: SkeletonBlockRadius;
 	style?: CSSProperties;
 }

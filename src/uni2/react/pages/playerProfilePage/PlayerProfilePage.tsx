@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { topPercent } from "#src/uni2/domain/models/data";
 import { characterEntries } from "#src/uni2/domain/models/character";
 import {
@@ -33,7 +35,6 @@ import {
 	TableRow,
 } from "#src/uni2/react/common/Table";
 
-// Once-a-minute clock for relative labels (derived during render).
 function useNow(): number {
 	const [now, setNow] = useState(() => Date.now());
 	useEffect(() => {
@@ -43,7 +44,6 @@ function useNow(): number {
 	return now;
 }
 
-// Relative label against the live clock.
 function relative(now: number, epoch: number): string {
 	const s = Math.max(0, Math.floor(now / 1000) - epoch);
 	const units: [number, string][] = [
@@ -63,23 +63,11 @@ function relative(now: number, epoch: number): string {
 	return "just now";
 }
 
-// Unix epoch (seconds) for a stored UTC [y, mo, d, h, min] match time.
+// Stored UTC match times are [year, month(1-12), day, hour, minute].
 function matchEpoch(m: number[]): number {
 	return Math.floor(Date.UTC(m[0], m[1] - 1, m[2], m[3], m[4]) / 1000);
 }
 
-// Absolute local timestamp for a Unix epoch.
-function formatWhen(epoch: number): string {
-	return new Date(epoch * 1000).toLocaleString(undefined, {
-		year: "numeric",
-		month: "short",
-		day: "numeric",
-		hour: "2-digit",
-		minute: "2-digit",
-	});
-}
-
-// Last ranked match is stored in UTC [y, mo, d, h, min]; show it local time.
 function matchDate(m: number[]): string {
 	return new Date(Date.UTC(m[0], m[1] - 1, m[2], m[3], m[4])).toLocaleString(
 		undefined,
@@ -93,8 +81,7 @@ function matchDate(m: number[]): string {
 	);
 }
 
-// The identity/admin controls are not production-ready; hidden until real
-// authentication exists.
+// Hidden until real authentication exists.
 const ADMIN_UI_ENABLED = false;
 
 const INPUT =
@@ -115,8 +102,7 @@ interface ProfileSort {
 	dir: 1 | -1;
 }
 
-// First click on a column picks the useful direction: ranks best-first,
-// scores and winrate highest-first, names A-Z.
+// First click picks the useful direction: ranks ascending, scores descending.
 const DEFAULT_SORT_DIR: Record<ProfileSortKey, 1 | -1> = {
 	character: 1,
 	overallRank: 1,
@@ -179,8 +165,6 @@ function SortTh({
 	);
 }
 
-// A rendered row plus the dataset lookups its columns show, computed once so
-// sorting never re-resolves them per comparison.
 interface ProfileTableRow extends ProfileRow {
 	overallRank: number | null;
 	charPlayers: number | null;
@@ -272,8 +256,7 @@ function IdentityEditor({
 			setMsg("Steam IDs must be exactly 17 digits.");
 			return;
 		}
-		// Player ids are derived, never typed: keep an existing identity's
-		// id; mint p + baseline from the first linked account otherwise.
+		// Derived, never typed: keep an existing identity's id, else mint one.
 		const next: Identity = {
 			id: identity?.id ?? mintIdentityId(sids[0]),
 			displayName: name,
@@ -371,13 +354,10 @@ function IdentityEditor({
 interface Resolution {
 	identity: Identity | null;
 	sids: string[];
-	// Canonical ?id= value for this player, or null when the request cannot
-	// be resolved to a known player (leave the URL untouched).
+	// Canonical ?id= value, or null when unresolved (leave the URL untouched).
 	canonical: string | null;
 }
 
-// Shared error body for the player page: one heading + message style for
-// every failure mode (missing id, unknown id, accountless identity).
 function PlayerErrorBody({ message }: { message: string }) {
 	return (
 		<>
@@ -387,7 +367,8 @@ function PlayerErrorBody({ message }: { message: string }) {
 	);
 }
 
-export function PlayerProfilePage({ playerId }: { playerId: string }) {
+export function PlayerProfilePage({ playerId }: { playerId: string | null }) {
+	const router = useRouter();
 	const now = useNow();
 	const identities = useIdentities();
 	const [isAdmin, setIsAdmin] = useState(false);
@@ -415,16 +396,11 @@ export function PlayerProfilePage({ playerId }: { playerId: string }) {
 		charWinsBySid,
 		overallMatchesBySid,
 		overallWinsBySid,
-	} = usePlayerProfile(playerId || null);
+	} = usePlayerProfile(playerId);
 
-	// Resolve the path id (/uni2/player/<id>/) to a player — an identity id,
-	// a baseline, or a legacy raw Steam id. The canonical player id is what
-	// the URL should show: an account linked into a player redirects to
-	// that player's id; unlinking reverts it to the baseline.
+	// Resolve identity id, baseline, or legacy raw Steam id.
 	const resolution = useMemo<Resolution | null>(() => {
 		const id = playerId;
-		// Baseline -> Steam id across every known account (snapshot rows plus
-		// identity records, so linked accounts without IR resolve too).
 		const byBaseline = new Map(baselineToSid);
 		for (const i of identities) {
 			for (const s of i.steamids) {
@@ -443,8 +419,7 @@ export function PlayerProfilePage({ playerId }: { playerId: string }) {
 					canonical: owner.id,
 				};
 			}
-			// Known unlinked accounts canonicalize to their baseline; unknown
-			// ones keep the legacy URL (nothing to redirect to).
+			// Unknown accounts keep the raw id (nothing to redirect to).
 			return {
 				identity: null,
 				sids: [sid],
@@ -458,12 +433,9 @@ export function PlayerProfilePage({ playerId }: { playerId: string }) {
 			}
 			// Legacy identity ids were raw Steam ids.
 			if (/^\d{17}$/.test(id)) return fromSid(id);
-			// Identity ids (p + baseline) not present in the identity list
-			// still resolve through the account they were minted from.
+			// p + baseline ids missing from the identity list resolve via the account.
 			const key = /^p[0-9a-z]{14}$/.test(id) ? id.slice(1) : id;
 			const sid = byBaseline.get(key);
-			// A link minted before this account was linked still resolves —
-			// and now points at the player it was linked to.
 			if (sid) {
 				const owner = ownerOf(sid);
 				return owner
@@ -475,19 +447,14 @@ export function PlayerProfilePage({ playerId }: { playerId: string }) {
 		return null;
 	}, [playerId, identities, players, baselineToSid]);
 
-	// Collapse any URL form (legacy raw Steam ids, baselines that have since
-	// been linked) onto the canonical /uni2/player/<id>/ path so links always
-	// land on the specified player's id.
+	// Rewrite legacy/baseline URLs to the canonical player id.
 	useEffect(() => {
 		if (!resolution?.canonical) return;
-		const want = `/uni2/player?id=${resolution.canonical}`;
-		if (window.location.pathname !== want) {
-			window.history.replaceState(null, "", want);
-		}
-	}, [resolution]);
+		const want = `/uni2/player?id=${encodeURIComponent(resolution.canonical)}`;
+		const current = window.location.pathname + window.location.search;
+		if (current !== want) router.replace(want, { scroll: false });
+	}, [resolution, router]);
 
-	// Virtual page — no prerendered metadata: the document title comes from
-	// the resolved player instead.
 	useEffect(() => {
 		if (!resolution) return;
 		const sids = resolution.sids;
@@ -506,9 +473,6 @@ export function PlayerProfilePage({ playerId }: { playerId: string }) {
 		const sids = resolution.sids;
 		const list: ProfileRow[] = [];
 		const seen = new Set<string>();
-		// Per-character board rows are the actual rankings a player holds.
-		// Each carries that character's RIP alongside its IR, straight from
-		// the per-player RIP index.
 		for (const sid of sids) {
 			const entry = ripData.players[baselinePlayerId(sid)];
 			for (const r of rowsBySid.get(sid) ?? []) {
@@ -524,8 +488,7 @@ export function PlayerProfilePage({ playerId }: { playerId: string }) {
 				seen.add(`${sid}:${r.char}`);
 			}
 		}
-		// The player-rankings row just mirrors the best character's IR — only
-		// show it when no per-character row backs it (data gap), never twice.
+		// Only add Player Rankings when no per-character row carries it.
 		for (const sid of sids) {
 			const overall = (rowsBySid.get(sid) ?? []).find(
 				(r) => r.board === "Player Rankings",
@@ -535,9 +498,7 @@ export function PlayerProfilePage({ playerId }: { playerId: string }) {
 				list.push({ ...overall, rip: entry?.o?.[0] ?? null });
 			}
 		}
-		// RIP-only characters: a RIP record with no IR row, appended below the
-		// IR section exactly like the leaderboard does (RIP rank among that
-		// character's players). IR rows always sort first.
+		// RIP-only rows sort after IR rows, matching the leaderboard.
 		for (const sid of sids) {
 			const entry = ripData.players[baselinePlayerId(sid)];
 			if (!entry) continue;
@@ -554,9 +515,7 @@ export function PlayerProfilePage({ playerId }: { playerId: string }) {
 					ripOnly: true,
 				});
 			}
-			// Nothing listed for this account yet, but board027 has an overall
-			// RIP (players whose per-character rows we don't have): show the
-			// overall placement so the profile isn't empty.
+			// board027 overall RIP fallback when there are no per-character rows.
 			if (entry.o && !list.some((r) => r.steamid === sid)) {
 				list.push({
 					board: "Player Rankings",
@@ -586,9 +545,7 @@ export function PlayerProfilePage({ playerId }: { playerId: string }) {
 		ripTailRank,
 	]);
 
-	// Admin mode is per page load: navigating away closes it, so it never
-	// leaks open onto other profiles. (Identity edits still persist as the
-	// localStorage draft — only the toggle state resets.)
+	// Admin mode resets on navigation; saved identities persist separately.
 	function toggleAdmin(v: boolean) {
 		setIsAdmin(v);
 	}
@@ -660,14 +617,11 @@ export function PlayerProfilePage({ playerId }: { playerId: string }) {
 		return {
 			sid,
 			info,
-			// IR rank when placed by IR; otherwise the RIP tail's rank, so a
-			// RIP-only player shows the placement the leaderboard gives them.
+			// IR rank, or the RIP tail rank for RIP-only players.
 			overallRank: overallRow?.rank ?? ripTailRank.get(sid) ?? null,
 		};
 	});
 
-	// The player's standing on the player-rankings board, across all linked
-	// accounts (best placement wins).
 	const placedRanks = accounts
 		.map((a) => a.overallRank)
 		.filter((r): r is number => r !== null);
@@ -681,8 +635,7 @@ export function PlayerProfilePage({ playerId }: { playerId: string }) {
 			? persona
 			: null;
 
-	// Games/Winrate are only meaningful when this player has decoded match
-	// data; otherwise the two trailing columns are hidden entirely.
+	// Hidden unless this player has decoded match data.
 	const showGameColumns = rows.some((r) => {
 		if (r.board === "Player Rankings")
 			return (overallMatchesBySid.get(r.steamid) ?? 0) > 0;
@@ -692,7 +645,6 @@ export function PlayerProfilePage({ playerId }: { playerId: string }) {
 			(charMatchesBySid.get(r.steamid)?.get(cid) ?? 0) > 0
 		);
 	});
-	// Resolve every column's dataset lookup once, then sort the table view.
 	const tableRows: ProfileTableRow[] = rows
 		.map((r) => {
 			const overallRank =
@@ -702,8 +654,6 @@ export function PlayerProfilePage({ playerId }: { playerId: string }) {
 			const charPlayers = r.char
 				? (charPlayersByName.get(r.char) ?? null)
 				: null;
-			// Ranked matches/wins: this account's own per-character stats on a
-			// character row, its overall totals on Player Rankings.
 			const cid = r.char ? charIdByName.get(r.char) : undefined;
 			const matches =
 				r.board === "Player Rankings"
@@ -730,8 +680,6 @@ export function PlayerProfilePage({ playerId }: { playerId: string }) {
 
 	const headerAvatar = accounts[0]?.info?.avatar ?? null;
 
-	// Combined ranked totals across every linked account, for the header
-	// summary. Accounts with no uploaded profile contribute nothing.
 	const overallTotals = sids.reduce(
 		(t, sid) => ({
 			matches: t.matches + (overallMatchesBySid.get(sid) ?? 0),
@@ -949,7 +897,7 @@ export function PlayerProfilePage({ playerId }: { playerId: string }) {
 													{r.char ? ` (${r.char})` : ""}
 												</span>
 											) : (
-												<a
+												<Link
 													href={
 														boardCid === undefined
 															? `/uni2/rankings?board=${r.board.toLowerCase()}`
@@ -962,7 +910,7 @@ export function PlayerProfilePage({ playerId }: { playerId: string }) {
 														className="h-8 w-8 sm:h-10 sm:w-10"
 													/>
 													{r.board}
-												</a>
+												</Link>
 											)}
 										</TableCell>
 										<TableCell className="text-right font-semibold tabular-nums">
@@ -1035,10 +983,6 @@ export function PlayerProfilePage({ playerId }: { playerId: string }) {
 	);
 }
 
-// Loading placeholder mirroring the profile: the avatar/name header, the
-// Character Rankings table at its real column widths and row height (square
-// character icons), and the last-updated line. The navbar above is the real
-// one.
 function ProfileSkeleton() {
 	return (
 		<Skeleton>

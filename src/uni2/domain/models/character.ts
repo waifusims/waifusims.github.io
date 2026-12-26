@@ -1,11 +1,3 @@
-// Canonical UNI2 character roster. `CharacterId` is the string-valued domain
-// id used everywhere in the app; `gameId` is the numeric id the game and the
-// leaderboard dataset use. Convert at the data boundary with
-// `characterIdFromGameId` / `gameIdFromCharacterId`, never by stringifying raw
-// ids in UI code. Unknown ids resolve to undefined so callers can fall back to a
-// placeholder instead of inventing a character. `name` is the display name and
-// art filename in public/uni2/characters/{icons,full}/{name}.png; routing
-// slugs are the lowercased names.
 export enum CharacterId {
 	Hyde = "hyde",
 	Linne = "linne",
@@ -42,13 +34,10 @@ export const ALL_CHARACTER_IDS: CharacterId[] = Object.values(CharacterId);
 export interface Character {
 	id: CharacterId;
 	name: string;
-	// The game's numeric id. Only the dataset translation in the query layer
-	// should read this.
+	// The game's numeric id; only dataset translation should read it.
 	gameId: number;
 }
 
-// Roster in game-id order (0..27), matching the ids the game and the published
-// datasets use.
 export const CHARACTERS: Character[] = [
 	{ id: CharacterId.Hyde, name: "Hyde", gameId: 0 },
 	{ id: CharacterId.Linne, name: "Linne", gameId: 1 },
@@ -105,9 +94,6 @@ export function gameIdFromCharacterId(id: CharacterId): number | undefined {
 	return BY_ID.get(id)?.gameId;
 }
 
-// Permissive boundary helper: accepts a CharacterId, a game id (number or
-// numeric string) or a display name ("Hyde"), because datasets and URLs still
-// carry all three. Prefer the typed converters above where the shape is known.
 export function characterIdFrom(
 	value: string | number | null | undefined,
 ): CharacterId | undefined {
@@ -123,8 +109,6 @@ export function getName(id: CharacterId): string | undefined {
 	return BY_ID.get(id)?.name;
 }
 
-// Character art lives in public/uni2/characters: square portraits under
-// icons/, full-body art under full/. Both are addressed by display name.
 export function iconPath(id: CharacterId): string | undefined {
 	const name = getName(id);
 	return name === undefined ? undefined : `/uni2/characters/icons/${name}.png`;
@@ -135,15 +119,12 @@ export function fullArtPath(id: CharacterId): string | undefined {
 	return name === undefined ? undefined : `/uni2/characters/full/${name}.png`;
 }
 
-// Tall character-select portrait (the in-game grid icon).
 export function selectPath(id: CharacterId): string | undefined {
 	const name = getName(id);
 	return name === undefined ? undefined : `/uni2/characters/select/${name}.png`;
 }
 
 
-// Object.entries for maps keyed by CharacterId, without leaking the string
-// index signature into UI code.
 export function characterEntries<T>(
 	record: Partial<Record<CharacterId, T>>,
 ): [CharacterId, T][] {

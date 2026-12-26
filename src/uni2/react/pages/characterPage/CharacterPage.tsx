@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import {
 	CharacterId,
 	fullArtPath,
@@ -37,12 +38,6 @@ import { LastUpdated } from "#src/uni2/react/common/last-updated";
 import { InfoIcon } from "#src/common/react/InfoIcon";
 import { ACTIVE_DEFINITION } from "#src/uni2/domain/data/copy";
 
-// Per-character placement of the full art in the header. Defaults to the left
-// edge of the art area (tucked under the name); set "center" or "right" for
-// characters whose art reads better there. offsetY raises the art by a
-// percentage of the header height, to skip empty space at the top of the
-// source image (e.g. Izumi's); offsetX nudges it by a percentage of the art's
-// own width. zoom scales the art (1 = the default upper-body crop).
 const ART_PLACEMENT: Partial<
 	Record<
 		CharacterId,
@@ -84,9 +79,6 @@ const ART_PLACEMENT: Partial<
 	[CharacterId.Zohar]: { offsetX: -45.5, offsetY: 165.6, zoom: 2.623 },
 };
 
-// One character's page: aggregate stats, IR distribution and the full IR
-// ranking board. It replaces the per-character views the Rankings page used
-// to carry, so character names link straight here.
 export function CharacterPage({ characterId }: { characterId: CharacterId }) {
 	const {
 		isLoading,
@@ -112,8 +104,6 @@ export function CharacterPage({ characterId }: { characterId: CharacterId }) {
 	const fullArt = fullArtPath(characterId);
 	const artPlacement = ART_PLACEMENT[characterId] ?? {};
 	const artAlign = artPlacement.align ?? "left";
-	// Horizontal placement is left/center/right of the art area, then a nudge
-	// in percent of the art's own width.
 	const artLeft = artAlign === "center" ? 50 : artAlign === "right" ? 100 : 0;
 	const artShift =
 		(artAlign === "center" ? -50 : artAlign === "right" ? -100 : 0) +
@@ -155,9 +145,6 @@ export function CharacterPage({ characterId }: { characterId: CharacterId }) {
 		? formatPercentage(aggregate.wins ?? 0, aggregate.matches)
 		: "-";
 
-	// "Active players only": when on, the headline numbers switch to the
-	// character's active values (active players with a ranked record on it,
-	// their ranked matches and wins from the profile stats).
 	const charActiveUsage = activeUsage?.byCharacter[characterId];
 	const shownPlayers = activeOnly
 		? (charActiveUsage?.players ?? 0)
@@ -170,9 +157,6 @@ export function CharacterPage({ characterId }: { characterId: CharacterId }) {
 			? formatPercentage(charActiveUsage.wins ?? 0, charActiveUsage.matches)
 			: "-"
 		: winrate;
-	// "Active players only" for the IR Distribution: when on, the
-	// character's distribution uses the active histogram bins and its
-	// geometry.
 	const distOn = activeDistOnly && !!activeHistogram;
 	const irDistCounts = distOn
 		? (activeHistogram?.chars[characterId] ?? [])
@@ -183,13 +167,11 @@ export function CharacterPage({ characterId }: { characterId: CharacterId }) {
 	const activeRip = ripDistOn ? ripActiveDist : ripDist;
 	const distCounts = ratingMode === "rip" ? activeRip.counts : irDistCounts;
 	const distGeometry = ratingMode === "rip" ? activeRip.geometry : irDistGeometry;
-	// The rankings table filters to active players when its toggle is on.
 	const visibleRankings =
 		activeTableOnly && canFilterActive
 			? rankings.filter((r) => activeIds.has(r.steamid))
 			: rankings;
 
-	// The rankings table is paginated like the rankings page.
 	const pageCount = Math.max(1, Math.ceil(visibleRankings.length / PAGE_SIZE));
 	const safePage = Math.min(page, pageCount - 1);
 	const pageRows = visibleRankings.slice(
@@ -207,12 +189,6 @@ export function CharacterPage({ characterId }: { characterId: CharacterId }) {
 				/>
 			</div>
 			<Uni2Main>
-				{/* Full-body art as a backdrop behind/right of the name. The
-				    wrapper clips at its bottom and 24px above its top (the
-				    navbar's bottom edge: nav mb-4 + main pt-2), so the art can
-				    fill the gap below the navbar and bleed left/right, but
-				    never behind the navbar or below the header. object-contain
-				    keeps every character's varying aspect ratio intact. */}
 				<header className="relative mb-8 grid min-h-[140px] grid-cols-[auto_1fr] items-end gap-x-2 border-b border-white/10 sm:min-h-[180px]">
 					{fullArt && (
 						<div
@@ -221,9 +197,6 @@ export function CharacterPage({ characterId }: { characterId: CharacterId }) {
 								clipPath: "inset(-24px -100vmax 0 -100vmax)",
 							}}
 						>
-							{/* Oversized art, top-anchored: the visible slice is the
-							    character's upper body (head/chest). Plain img, not
-							    FadeInImage, so the header portrait is instant. */}
 							<img
 								src={fullArt}
 								alt=""
@@ -240,7 +213,6 @@ export function CharacterPage({ characterId }: { characterId: CharacterId }) {
 					<h1 className="relative z-10 col-start-1 row-start-1 pb-5 [overflow-wrap:anywhere] text-4xl font-bold tracking-tight [text-shadow:0_2px_4px_rgba(0,0,0,0.6)] sm:text-6xl">
 						{name}
 					</h1>
-					{/* Headline numbers, kept in the title area instead of cards. */}
 					<div className="relative z-10 col-start-2 row-start-1 flex flex-col items-end justify-end gap-1 pb-5 text-right">
 						{ACTIVE_UI_ENABLED && (
 							<div className="flex items-center gap-2">
@@ -342,7 +314,7 @@ export function CharacterPage({ characterId }: { characterId: CharacterId }) {
 													{activeTableOnly ? safePage * PAGE_SIZE + i + 1 : r.rank}
 												</TableCell>
 												<TableCell>
-													<a
+													<Link
 														href={`/uni2/player?id=${info.playerId}`}
 														className="flex items-center gap-2.5 hover:underline"
 													>
@@ -359,7 +331,7 @@ export function CharacterPage({ characterId }: { characterId: CharacterId }) {
 															<span className="flex h-8 w-8 shrink-0 items-center justify-center bg-black/30 sm:h-10 sm:w-10" />
 														)}
 														<span className="min-w-0 truncate">{primary}</span>
-													</a>
+													</Link>
 												</TableCell>
 												<TableCell className="text-right font-semibold tabular-nums">
 													{r.ripOnly ? "-" : r.ir.toLocaleString()}
@@ -386,8 +358,6 @@ export function CharacterPage({ characterId }: { characterId: CharacterId }) {
 	);
 }
 
-// A headline number in the page header: the stat card's label-then-value
-// stack without the card around it.
 function HeaderStat({ label, value }: { label: string; value: string }) {
 	return (
 		<div className="text-right">

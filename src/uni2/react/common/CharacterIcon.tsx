@@ -3,10 +3,6 @@ import {
 	type CharacterId,
 } from "#src/uni2/domain/models/character";
 
-// Character portrait from public/uni2/characters/icons/{Name}.png. Pass a
-// CharacterId; the component resolves the file itself, so consumers never
-// deal with paths and it works the same wherever it is rendered. An unknown
-// or missing id renders a neutral placeholder.
 export interface CharacterIconProps {
 	characterId?: CharacterId;
 	className?: string;

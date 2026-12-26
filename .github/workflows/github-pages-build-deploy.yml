@@ -37,7 +37,7 @@ jobs:
     - name: install dependencies
       run: pnpm install
     - name: build
-      run: pnpm next build
+      run: pnpm build
     - name: upload build artifact
       uses: actions/upload-pages-artifact@v3
       with:

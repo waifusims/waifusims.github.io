@@ -63,8 +63,6 @@ export function Tooltip({
 	const hover = useHover(context, {
 		enabled: !pinned,
 		move: false,
-		// Keep the popover open while the pointer is inside it, so
-		// arbitrary interactive JSX content stays usable.
 		handleClose: safePolygon(),
 	});
 	const focus = useFocus(context, { enabled: !pinned });
@@ -79,7 +77,6 @@ export function Tooltip({
 		dismiss,
 	]);
 
-	// Callback refs: passing the methods directly trips the React refs lint.
 	const setReference = (node: HTMLSpanElement | null): void => {
 		refs.setReference(node);
 	};

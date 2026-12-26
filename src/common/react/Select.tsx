@@ -4,8 +4,6 @@ import { useState, type ReactNode } from "react";
 export interface SelectOption {
 	id: string;
 	label: string;
-	// Optional leading visual for the trigger and each option, e.g. a character
-	// portrait. Select stays presentation-only; callers own what the icon is.
 	icon?: ReactNode;
 }
 

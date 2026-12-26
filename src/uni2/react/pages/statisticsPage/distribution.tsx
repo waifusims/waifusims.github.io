@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
+import Link from "next/link";
 import {
 	Bar,
 	CartesianGrid,
@@ -44,15 +45,6 @@ import {
 } from "#src/uni2/domain/models/character";
 import { ACTIVE_DEFINITION } from "#src/uni2/domain/data/copy";
 
-// IR distribution charts, normalized to each series' own population (so a
-// small character board compares against the whole pool), with a percentile
-// curve read on the right axis. Two surfaces share the same bins:
-// - IrDistribution: the single view on every leaderboard page (the board
-//   being viewed, no controls).
-// - Uni2Statistics: the separate statistics page with character comparison.
-
-// Distinguishable series colors — no greens (UNI2 theme), all readable on
-// the near-black page.
 const CHAR_COLORS = [
 	"#e4002b",
 	"#a855f7",
@@ -63,14 +55,10 @@ const CHAR_COLORS = [
 	"#f472b6",
 ];
 
-// Fixed histogram geometry, precomputed by the transform (step 2) and read
-// from the dataset hook by each view.
 export type HistogramGeometry = Pick<IrHistogram, "lo" | "width" | "count">;
 
 export type RatingMode = "ir" | "rip";
 
-// Build a fixed-bin histogram from raw rating values (used for RIP, which
-// has no precomputed histogram in the published dataset).
 export function histogramCounts(values: number[], geometry: HistogramGeometry): number[] {
 	const { lo, width, count } = geometry;
 	const counts = new Array<number>(count).fill(0);
@@ -104,8 +92,6 @@ export function buildRatingHistogram(values: number[]): {
 	return { geometry: { lo, width, count }, counts: histogramCounts(values, { lo, width, count }) };
 }
 
-// Share of the series in each bin (%) plus the cumulative percentile from
-// the low end (%), both normalized by that series' own population.
 function seriesStats(counts: number[]): { pct: number[]; cum: number[] } {
 	const total = counts.reduce((a, b) => a + b, 0) || 1;
 	let running = 0;
@@ -128,7 +114,6 @@ interface DistTooltipProps {
 		name?: string;
 		value?: number | string;
 		color?: string;
-		// The full chart row behind the entry (edge, counts, percentile...).
 		payload?: Record<string, number>;
 	}>;
 	label?: number | string;
@@ -136,13 +121,10 @@ interface DistTooltipProps {
 
 function DistTooltip({ active, payload, label, binWidth, ratingLabel }: DistTooltipProps) {
 	if (!active || !payload || payload.length === 0) return null;
-	// The x axis carries bin centers; the label shows the bin's left edge.
 	const edge = Number(label) - binWidth / 2;
 	const num = (v: number | string | undefined): number =>
 		typeof v === "number" ? v : Number(v ?? 0);
 	const byKey = new Map(payload.map((p) => [String(p.dataKey ?? ""), p]));
-	// Each bar carries its share; the count rides along as <key>__n and the
-	// percentile line as <key>__cum.
 	const bars = payload.filter((p) => {
 		const k = String(p.dataKey ?? "");
 		return !k.endsWith("__n") && !k.endsWith("__cum");
@@ -154,8 +136,6 @@ function DistTooltip({ active, payload, label, binWidth, ratingLabel }: DistTool
 			</div>
 			{bars.map((p) => {
 				const k = String(p.dataKey ?? "");
-				// Counts ride on the row (only rendered series reach the
-				// payload), so read them from the entry's data.
 				return (
 					<div key={k} className="flex items-center gap-1.5">
 						<span
@@ -211,8 +191,7 @@ function PercentileLegend({ color = "rgba(255,255,255,0.7)" }: { color?: string 
 	);
 }
 
-// Regular, human-readable ticks for the IR axis: a 1/1.5/2/2.5/5/10-step
-// grid covering [lo, hi] with roughly six labels.
+// Regular, human-readable ticks for the IR axis.
 function niceTicks(lo: number, hi: number): number[] {
 	const target = Math.max(1, hi - lo) / 6;
 	const mag = 10 ** Math.floor(Math.log10(target));
@@ -228,8 +207,6 @@ function niceTicks(lo: number, hi: number): number[] {
 	return out;
 }
 
-// Axis range fitted to the bins that actually hold entries across the shown
-// series (falls back to the full range when everything is empty).
 function visibleRange(
 	countsList: number[][],
 	{ lo: binLo, width: binWidth, count: binCount }: HistogramGeometry,
@@ -265,17 +242,12 @@ function Axes({ lo, hi }: { lo: number; hi: number }) {
 				tickLine={false}
 				axisLine={axisLine}
 			/>
-			{/* Scales only: the tooltip carries the values, so the axes need
-			    no gutter or labels of their own. */}
 			<YAxis yAxisId="left" hide />
 			<YAxis yAxisId="right" orientation="right" domain={[0, 100]} hide />
 		</>
 	);
 }
 
-// Single view for leaderboard/character pages: the rating spread of the
-// board being viewed. No character comparison controls here — those live on
-// /uni2/statistics.
 export function RatingDistribution({
 	counts,
 	label,
@@ -354,22 +326,17 @@ export const IrDistribution = RatingDistribution;
 
 interface Series {
 	key: string;
-	// Full name for the legend and the share line ("Hyde players").
 	label: string;
-	// Short name for the percentile line ("Hyde").
 	pctLabel: string;
 	color: string;
 	counts: number[];
 }
 
-// One row per bin: edge + <key> (share %) + <key>__cum (percentile %).
 interface BinDatum {
 	edge: number;
 	[k: string]: number;
 }
 
-// Character popularity rows are derived in useStatisticsData (the data
-// step); the table below only sorts and renders them.
 function ShareBar({ pct, max }: { pct: number; max: number }) {
 	return (
 		<div
@@ -396,13 +363,10 @@ type PopSortKey =
 	| "mains";
 type PopSort = { key: PopSortKey; dir: 1 | -1 };
 
-// One rendered popularity row: the dataset row plus the mode-dependent values
-// behind the Games and Winrate columns.
 interface PopRow extends PopularityRow {
 	rank: number;
 	games: number;
 	gamesPct: number;
-	// Numeric winrate for sorting; -1 when there is nothing to sort by.
 	winPct: number;
 }
 
@@ -468,15 +432,12 @@ function CharacterPopularity() {
 		const activeRankings = activeUsage?.totalRankings ?? 0;
 		const airPlayers = active?.ir ?? 0;
 		const airTotal = active?.irRankings ?? 0;
-		// Active IR rows per character (the active+IR intersection).
 		const activeIr = (id: CharacterId): number | undefined => {
 			const bins = activeHistogram?.chars[id];
 			return bins
 				? bins.reduce((a, b) => a + b, 0)
 				: active?.chars[id];
 		};
-		// IR denominators: the active IR totals when the active filter is on,
-		// otherwise the whole IR pool.
 		const irPlayerTotal = activeOn ? airPlayers : irPlayers;
 		const irRowTotal = activeOn ? airTotal : irRankings;
 		const base: PopRow[] = popularity.map((p) => {
@@ -508,9 +469,6 @@ function CharacterPopularity() {
 				mains = activeUsage?.mains[p.id] ?? 0;
 			}
 			if (irOnly) {
-				// IR-only view: player/ranking counts come from the IR histogram.
-				// Games/wins/mains come from actual IR-ranked player profiles
-				// (and active+IR uses the active IR-ranked subset).
 				const raw = activeOn ? (air ?? p.ir) : p.ir;
 				players = raw;
 				ir = raw;
@@ -659,7 +617,7 @@ function CharacterPopularity() {
 						{rows.map((p) => (
 							<TableRow key={p.id} className="hover:bg-white/5">
 								<TableCell className="whitespace-nowrap">
-									<a
+									<Link
 										href={`/uni2/characters/${p.id}`}
 										className="flex items-center gap-2 whitespace-nowrap hover:underline"
 									>
@@ -668,7 +626,7 @@ function CharacterPopularity() {
 											className="h-8 w-8 sm:h-10 sm:w-10"
 										/>
 										{p.name}
-									</a>
+									</Link>
 								</TableCell>
 								<TableCell className="w-32 sm:w-48">
 									<div className="flex items-baseline justify-between gap-2 text-xs sm:text-sm">
@@ -739,9 +697,6 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
 	);
 }
 
-// Loading placeholder for the IR distribution chart body: the legend row
-// (series, percentile, active toggle when enabled) and the plot area at the
-// real height, with bars standing in for the bins.
 export function RatingDistributionSkeleton({ height = 240 }: { height?: number }) {
 	const bars = [28, 42, 58, 74, 92, 78, 64, 46, 34, 22, 14];
 	return (
@@ -783,10 +738,6 @@ export function RatingDistributionSkeleton({ height = 240 }: { height?: number }
 
 export const IrDistributionSkeleton = RatingDistributionSkeleton;
 
-// The stat labels are static, so the skeleton keeps them as invisible text:
-// each card reserves exactly the height the real (breakpoint-dependent, often
-// wrapped) label needs, with the pulsing bars overlaid on top. Mirrors the
-// labels in the real grid below.
 const STAT_LABELS = [
 	"Total Players",
 	"Total Character Rankings",
@@ -809,9 +760,6 @@ function StatSkeleton({ label }: { label: string }) {
 	);
 }
 
-// Loading placeholder mirroring the statistics page: the six stat cards, the
-// distribution chart with its two pickers, the character popularity table at
-// its real column widths and row geometry, and the last-updated line.
 function StatisticsSkeleton() {
 	return (
 		<Skeleton>
@@ -928,8 +876,6 @@ function StatisticsSkeleton() {
 
 export function Uni2Statistics() {
 	const stats = useStatisticsData();
-	// Two series at most: a main item and an optional comparison. More sets
-	// on one chart get unreadable fast, so selection is by dropdown.
 	const [primary, setPrimary] = useState<string>("all");
 	const [compare, setCompare] = useState<string>("none");
 	const [activeOnly, setActiveOnly] = useState(false);
@@ -1248,7 +1194,6 @@ export function Uni2Statistics() {
 										...charOptions,
 									]}
 									onChange={changePrimary}
-									// Never empty: clearing the main item falls back to All.
 									onClear={
 										primary !== "all" ? () => setPrimary("all") : undefined
 									}

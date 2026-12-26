@@ -1,21 +1,16 @@
 "use client";
 
-// Page controls shared by the ranking tables: first/prev, a jump-to-page
-// field, next/last. Renders nothing when there is a single page.
 export function Pagination({
 	page,
 	pageCount,
 	onChange,
 }: {
-	// 0-based, already clamped to the valid range.
 	page: number;
 	pageCount: number;
 	onChange: (page: number) => void;
 }) {
 	if (pageCount <= 1) return null;
 
-	// Jump-to-page: Enter in the field (or blur) commits; out-of-range
-	// values clamp, garbage resets to the current page.
 	function jumpToPage(input: HTMLInputElement): void {
 		const n = Number.parseInt(input.value, 10);
 		if (Number.isNaN(n)) {
@@ -68,8 +63,6 @@ export function Pagination({
 				<span>Page</span>
 				<input
 					name="page"
-					// Remounts per page so the field always shows
-					// the current page after a button jump.
 					key={page}
 					defaultValue={page + 1}
 					inputMode="numeric"

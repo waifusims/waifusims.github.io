@@ -4,9 +4,6 @@ import type {
 	ThHTMLAttributes,
 } from "react";
 
-// Shared table primitives for the UNI2 pages. Every table goes through these
-// so the responsive text sizes and cell padding are defined once.
-
 const CELL = "px-2 py-1.5 sm:px-4 sm:py-2.5";
 const CELL_TIGHT = "px-2 py-1.5 sm:px-4 sm:py-2";
 

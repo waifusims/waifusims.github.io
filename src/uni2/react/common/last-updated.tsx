@@ -3,7 +3,6 @@
 import { InfoIcon } from "#src/common/react/InfoIcon";
 import { useEffect, useState } from "react";
 
-// Absolute timestamp — what the tooltip shows on hover.
 function formatWhen(epoch: number): string {
 	return new Date(epoch * 1000).toLocaleString(undefined, {
 		year: "numeric",
@@ -14,8 +13,6 @@ function formatWhen(epoch: number): string {
 	});
 }
 
-// Relative label ("3 hours ago") against an explicit clock — derived during
-// render, never swapped in by an effect.
 function formatRelative(epoch: number, now: number): string {
 	const s = Math.max(0, Math.floor(now / 1000 - epoch));
 	const units: [number, string][] = [
@@ -35,8 +32,6 @@ function formatRelative(epoch: number, now: number): string {
 	return "just now";
 }
 
-// "Last updated: 3 hours ago" — hover for the exact timestamp. The label is
-// derived during render from a once-a-minute clock (no setState in effects).
 export function LastUpdated({ epoch }: { epoch: number }) {
 	const [now, setNow] = useState(() => Date.now());
 	useEffect(() => {

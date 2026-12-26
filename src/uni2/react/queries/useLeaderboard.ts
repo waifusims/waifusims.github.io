@@ -43,15 +43,10 @@ const EMPTY_COUNTS: IrCounts = {
 
 const EMPTY_BOARD = { board: "", entries: 0, rows: [] as IrPlayer[] };
 
-// Leaderboard surface: pooled rows, per-view boards, the IR bins and the
-// lookups the table/search need (character names, a player's characters).
-// Boards come from leaderboards.json; profiles.json supplies the active-player
-// stats and the active histogram when that UI is enabled.
 export function useLeaderboardData() {
 	const { data: d, ...rest } = useLeaderboards();
 	const { data: profileData } = useProfiles(ACTIVE_UI_ENABLED);
-	// Characters a player has a RIP record on, highest RIP first (the search
-	// typeahead shows the first few icons).
+	// Highest RIP first (the search shows the first few icons).
 	const charsBySid = useMemo(() => {
 		const map = new Map<string, CharacterId[]>();
 		if (!d) return map;
@@ -90,10 +85,7 @@ export function useLeaderboardData() {
 		combinedRows: d.combined,
 		overallBoard: d.overall,
 		histogram: d.histogram,
-		// Active filtering is based on profiles.json: its profiles carry each
-		// player's last ranked match and its active_histogram has the active
-		// IR distribution. Undefined until that file has loaded (or when the
-		// active UI is off).
+		// Undefined until profiles load or while the active UI is off.
 		activeHistogram: profileData?.active_histogram,
 		rip: d.rip,
 		counts: d.counts,

@@ -24,10 +24,9 @@ export interface ProfileRow {
 	ir: number;
 	char: string | null;
 	steamid: string;
-	// RIP for this character (null when the player has no RIP record there).
+	// RIP for this character; null when absent.
 	rip?: number | null;
-	// A player with RIP but no IR on this character: `rank` is the RIP rank,
-	// `ir` is unused, and the IR column shows an em dash.
+	// RIP-only row: rank is RIP rank, IR is unused.
 	ripOnly?: boolean;
 }
 
@@ -46,10 +45,6 @@ const EMPTY_COUNTS: IrCounts = {
 	combos_ir: 0,
 };
 
-// One player's profile surface: uploaded-profile fields, battle activity and
-// every dataset index the page resolves players through (persona/avatar,
-// board rows, baseline -> Steam id, character maps, tail ranks). Profiles come
-// from profiles.json, the board/persona/RIP lookups from leaderboards.json.
 export function usePlayerProfile(steamid: string | null) {
 	const { data: profileData, ...profileRest } = useProfiles();
 	const { data: boards, ...boardsRest } = useLeaderboards();
@@ -63,14 +58,9 @@ export function usePlayerProfile(steamid: string | null) {
 		const overallRankByKey = new Map<string, number>();
 		const overallRankBySid = new Map<string, number>();
 		const charPlayersByName = new Map<string, number | null>();
-		// Ranked matches/wins per character id, per Steam account, from the
-		// uploaded profile blobs (cm/cw). Rows are per account - a linked
-		// identity can span several - so each resolves through its own id.
 		const charMatchesBySid = new Map<string, Map<CharacterId, number>>();
 		const charWinsBySid = new Map<string, Map<CharacterId, number>>();
-		// Overall ranked matches/wins per account (the blob totals), for the
-		// Player Rankings row and the combined header line. `wins` is only
-		// stored when nonzero, so a missing entry means zero wins.
+		// `wins` is only stored when nonzero.
 		const overallMatchesBySid = new Map<string, number>();
 		const overallWinsBySid = new Map<string, number>();
 		if (!boards || !profileData) {
@@ -91,8 +81,6 @@ export function usePlayerProfile(steamid: string | null) {
 			};
 		}
 
-		// Persona/avatar per Steam ID for every player we have a profile for
-		// (RIP-only included), with each IR row's inline copy filling gaps.
 		for (const [sid, [name, avatar]] of Object.entries(boards.personas)) {
 			players.set(sid, { name, avatar });
 		}
@@ -129,12 +117,8 @@ export function usePlayerProfile(steamid: string | null) {
 			}
 		}
 
-		// Reverse index: baseline player id -> Steam id. The RIP index covers
-		// the whole playerbase and carries the id, so a baseline URL resolves
-		// to an account even when the player holds no IR row.
+		// Fall back to snapshot rows not covered by the RIP index.
 		for (const [b, e] of Object.entries(boards.rip.players)) baselineToSid.set(b, e.s);
-		// Belt and suspenders: any snapshot row absent from the RIP index (a
-		// future IR-only player with no RIP record) still resolves.
 		for (const r of boards.overall.rows) {
 			const b = baselinePlayerId(r.steamid);
 			if (!baselineToSid.has(b)) baselineToSid.set(b, r.steamid);
@@ -146,15 +130,11 @@ export function usePlayerProfile(steamid: string | null) {
 			}
 		}
 
-		// Character id <-> name, for reading the RIP index (keyed by char id)
-		// while rows are keyed by name.
 		for (const c of boards.characters) {
 			charNameById.set(c.id, c.name);
 			charIdByName.set(c.name, c.id);
 		}
 
-		// Per-player character stats: cm/cw are sparse maps keyed by char id,
-		// so only the characters a player actually played get an entry.
 		const asCharMap = (
 			stats: Partial<Record<CharacterId, number>> | undefined,
 		): Map<CharacterId, number> | null =>
@@ -168,25 +148,19 @@ export function usePlayerProfile(steamid: string | null) {
 			if (p.wins !== undefined) overallWinsBySid.set(sid, p.wins);
 		}
 
-		// Displayed Player Rankings rank for players with no IR row: the RIP
-		// tail's continuing rank (identical numbers to the leaderboard).
+		// Continuing rank after the IR section.
 		for (const [sid, , rank] of boards.rip.player_tail) ripTailRank.set(sid, rank);
 
-		// Overall-board rank per (player, character).
 		for (const r of boards.combined) {
 			overallRankByKey.set(`${r.steamid}:${r.char}`, r.rank);
 		}
-		// The player's own rank on the overall board (Player Rankings row).
 		for (const r of boards.overall.rows) overallRankBySid.set(r.steamid, r.rank);
-		// RIP-only rows have no IR entry; their overall placement is the
-		// All Character board's continuing rank from the RIP tail.
 		for (const [tsid, cid, , rank] of boards.rip.combined_tail) {
 			const cname = charNameById.get(cid);
 			if (cname && !overallRankByKey.has(`${tsid}:${cname}`))
 				overallRankByKey.set(`${tsid}:${cname}`, rank);
 		}
 
-		// Players per character, for the percentile shown when hovering a rank.
 		for (const c of boards.characters) {
 			charPlayersByName.set(c.name, c.players ?? null);
 		}

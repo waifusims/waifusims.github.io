@@ -1,5 +1,3 @@
-// The one labelled switch used by table filters (canonical Headless UI
-// pattern: flex-centred knob translated horizontally).
 export function ToggleSwitch({
 	on,
 	onChange,

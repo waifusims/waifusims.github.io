@@ -1,9 +1,3 @@
-// The published JSON still carries the game's integer character ids (in id
-// columns and as record keys). These are the wire shapes exactly as fetched;
-// the translate* functions convert them to the CharacterId-based domain models
-// once, so no UI code ever handles a game id. When the pipeline starts emitting
-// CharacterId itself, only this file changes.
-
 import {
 	characterIdFromGameId,
 	type CharacterId,
@@ -22,10 +16,6 @@ import type {
 	RipData,
 	RipPlayerEntry,
 } from "#src/uni2/domain/models/data";
-
-// ---------------------------------------------------------------------------
-// Wire shapes
-// ---------------------------------------------------------------------------
 
 export type RawIrPlayer = Omit<IrPlayer, "char_id"> & {
 	char_id: number | null;
@@ -93,17 +83,11 @@ export type RawAggregatesData = Omit<AggregatesData, "characters"> & {
 	characters: (Omit<AggregateCharacter, "id"> & { id: number })[];
 };
 
-// ---------------------------------------------------------------------------
-// Translation
-// ---------------------------------------------------------------------------
-
 function characterId(gameId: number | null | undefined): CharacterId | null {
 	if (gameId == null) return null;
 	return characterIdFromGameId(gameId) ?? null;
 }
 
-// Re-key a record from game ids to CharacterIds, dropping ids the roster does
-// not know (there is nothing the UI could render for them).
 function characterIdRecord<T>(
 	raw: Record<string, T>,
 ): Partial<Record<CharacterId, T>> {

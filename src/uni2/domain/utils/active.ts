@@ -4,23 +4,17 @@ import {
 } from "#src/uni2/domain/models/character";
 import type { IrProfile } from "#src/uni2/domain/models/data";
 
-// Active = a ranked match within 30 days of the profiles snapshot.
 export const ACTIVE_WINDOW = 30 * 86400;
 
 export interface ActiveCharacterUsage {
-	// Active players with a ranked record on this character.
 	players: number;
-	// Ranked matches those players have on this character.
 	matches: number;
-	// Ranked wins those players have on this character.
 	wins: number;
 }
 
 export interface ActiveUsage {
-	// Active player-character ranking entries.
 	totalRankings: number;
 	byCharacter: Partial<Record<CharacterId, ActiveCharacterUsage>>;
-	// Active players for whom this is their most played character.
 	mains: Partial<Record<CharacterId, number>>;
 }
 
@@ -38,8 +32,6 @@ export function isActiveProfile(
 	return epoch !== null && generatedAt - epoch <= ACTIVE_WINDOW;
 }
 
-// Steam ids of every active profile, for filtering leaderboard rows by the
-// same 30-day rule the published active summary uses.
 export function activeSteamIds(
 	profiles: Record<string, IrProfile> | undefined,
 	generatedAt: number,
@@ -52,9 +44,8 @@ export function activeSteamIds(
 	return active;
 }
 
-// Per-character active counts derived from the decoded per-profile ranked
-// stats (cm/cw) in profiles.json. The published active.chars/active_histogram
-// cover the IR boards only; these cover every ranked character entry.
+// Derived from per-profile cm/cw; published active.chars/active_histogram
+// only cover IR boards.
 export function deriveActiveUsage(
 	profiles: Record<string, IrProfile> | undefined,
 	generatedAt: number,
