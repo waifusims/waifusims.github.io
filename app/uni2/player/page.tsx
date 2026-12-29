@@ -13,10 +13,10 @@ function Player() {
 export default function PlayerPage() {
 	return (
 		<>
-			<title>UNI2 Stats - Player Profile</title>
 			<Suspense>
 				<Player />
 			</Suspense>
+			<title>UNI2 Stats - Player Profile</title>
 		</>
 	);
 }

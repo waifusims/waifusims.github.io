@@ -20,10 +20,10 @@ function Rankings() {
 export default function RankingsPage() {
 	return (
 		<>
-			<title>UNI2 Stats - Rankings</title>
 			<Suspense>
 				<Rankings />
 			</Suspense>
+			<title>UNI2 Stats - Rankings</title>
 		</>
 	);
 }
