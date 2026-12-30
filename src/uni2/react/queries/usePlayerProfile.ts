@@ -10,6 +10,7 @@ import {
 	characterEntries,
 	type CharacterId,
 } from "#src/uni2/domain/models/character";
+
 import { baselinePlayerId } from "#src/uni2/domain/utils/ids";
 import { useLeaderboards, useProfiles } from "#src/uni2/react/queries/client";
 
@@ -135,16 +136,18 @@ export function usePlayerProfile(steamid: string | null) {
 			charIdByName.set(c.name, c.id);
 		}
 
-		const asCharMap = (
-			stats: Partial<Record<CharacterId, number>> | undefined,
-		): Map<CharacterId, number> | null =>
-			stats ? new Map(characterEntries(stats)) : null;
 		for (const [sid, p] of Object.entries(profileData.profiles ?? {})) {
-			const cm = asCharMap(p.cm);
-			if (cm) charMatchesBySid.set(sid, cm);
-			const cw = asCharMap(p.cw);
-			if (cw) charWinsBySid.set(sid, cw);
-			if (p.matches !== undefined) overallMatchesBySid.set(sid, p.matches);
+			if (p.characters) {
+				const games = new Map<CharacterId, number>();
+				const wins = new Map<CharacterId, number>();
+				for (const [cid, cell] of characterEntries(p.characters)) {
+					games.set(cid, cell.games);
+					wins.set(cid, cell.wins);
+				}
+				charMatchesBySid.set(sid, games);
+				charWinsBySid.set(sid, wins);
+			}
+			if (p.games !== undefined) overallMatchesBySid.set(sid, p.games);
 			if (p.wins !== undefined) overallWinsBySid.set(sid, p.wins);
 		}
 

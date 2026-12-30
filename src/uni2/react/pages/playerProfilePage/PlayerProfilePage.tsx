@@ -64,7 +64,8 @@ function relative(now: number, epoch: number): string {
 }
 
 // Stored UTC match times are [year, month(1-12), day, hour, minute].
-function matchEpoch(m: number[]): number {
+function matchEpoch(m: number[] | undefined): number {
+	if (!m || m[0] <= 0) return Number.NaN;
 	return Math.floor(Date.UTC(m[0], m[1] - 1, m[2], m[3], m[4]) / 1000);
 }
 
@@ -744,16 +745,16 @@ export function PlayerProfilePage({ playerId }: { playerId: string | null }) {
 						{(() => {
 							if (!ACTIVE_UI_ENABLED) return null;
 							const prof = sids.length === 1 ? profiles?.[sids[0]] : undefined;
-							const m = prof?.m ?? [];
+							const m = prof?.last_game ?? [];
 							const hasMatch = m[0] > 0;
 							return (
 								<p className="mt-1 flex flex-col text-xs text-white sm:text-sm">
 									{/* <span className="flex items-center gap-1.5">
-										<span className="font-bold">Last online:</span> {prof ? relative(now, prof.u) : "unknown"}
+										<span className="font-bold">Last online:</span> {prof ? relative(now, prof.updated) : "unknown"}
 										<InfoIcon
 											content={
 												prof
-													? formatWhen(prof.u)
+													? formatWhen(prof.updated)
 													: "Profile data for this player is not available"
 											}
 											label="Last online details"

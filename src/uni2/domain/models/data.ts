@@ -40,14 +40,27 @@ export interface RipData {
 	players: Record<string, RipPlayerEntry>;
 }
 
-export interface IrProfile {
-	u: number;
-	m?: number[];
-	matches?: number;
-	wins?: number;
-	cm?: Partial<Record<CharacterId, number>>;
-	cw?: Partial<Record<CharacterId, number>>;
+export interface ProfileCharacterStats {
+	games: number;
+	wins: number;
 }
+
+export interface IrProfile {
+	updated: number;
+	last_game?: number[];
+	games?: number;
+	wins?: number;
+	characters?: Partial<Record<CharacterId, ProfileCharacterStats>>;
+}
+
+export interface CharacterMatchupCell {
+	games: number;
+	wins: number;
+}
+
+export type CharacterMatchupMap = Partial<
+	Record<CharacterId, Partial<Record<CharacterId, CharacterMatchupCell>>>
+>;
 
 export interface IrHistogram {
 	lo: number;
@@ -95,7 +108,7 @@ export interface AggregateCharacter {
 	name: string;
 	players: number;
 	ir: number;
-	matches?: number;
+	games?: number;
 	wins?: number;
 	games_ir?: number;
 	ir_wins?: number;
@@ -105,6 +118,7 @@ export interface AggregatesData {
 	generated_at: number;
 	counts: IrCounts;
 	characters: AggregateCharacter[];
+	matchups?: CharacterMatchupMap;
 }
 
 export type IrData = LeaderboardsData & Partial<ProfilesData>;

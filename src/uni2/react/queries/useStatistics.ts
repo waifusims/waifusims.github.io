@@ -90,13 +90,13 @@ export function useStatisticsData() {
 	const mainsByChar = new Map<CharacterId, number>();
 	if (profiles?.profiles) {
 		for (const p of Object.values(profiles.profiles)) {
-			const cm = p.cm;
-			if (!cm) continue;
+			const characters = p.characters;
+			if (!characters) continue;
 			let best = 0;
-			for (const v of Object.values(cm)) best = Math.max(best, v ?? 0);
+			for (const v of Object.values(characters)) best = Math.max(best, v?.games ?? 0);
 			if (best === 0) continue;
-			for (const [cid, v] of Object.entries(cm)) {
-				if ((v ?? 0) === best) {
+			for (const [cid, v] of Object.entries(characters)) {
+				if ((v?.games ?? 0) === best) {
 					const id = cid as CharacterId;
 					mainsByChar.set(id, (mainsByChar.get(id) ?? 0) + 1);
 				}
@@ -113,7 +113,7 @@ export function useStatisticsData() {
 			ir: c.ir,
 			irPlayerPct: (c.ir / boards.overall.entries) * 100,
 			irPct: (c.ir / irRankings) * 100,
-			matches: c.matches ?? 0,
+			matches: c.games ?? 0,
 			wins: c.wins,
 			irMatches: c.games_ir,
 			irWins: c.ir_wins,
@@ -132,13 +132,18 @@ export function useStatisticsData() {
 			let aPlayers = 0, aMatches = 0, aWins = 0, aMains = 0;
 			for (const row of board.rows) {
 				const p = profs[row.steamid];
-				const cm = p?.cm?.[cid] ?? 0;
-				const cw = p?.cw?.[cid] ?? 0;
+				const stats = p?.characters?.[cid];
+				const cm = stats?.games ?? 0;
+				const cw = stats?.wins ?? 0;
 				players++;
 				matches += cm;
 				wins += cw;
 				let best = 0;
-				if (p?.cm) for (const v of Object.values(p.cm)) best = Math.max(best, v ?? 0);
+				if (p?.characters) {
+					for (const v of Object.values(p.characters)) {
+						best = Math.max(best, v?.games ?? 0);
+					}
+				}
 				if (best > 0 && cm === best) mains++;
 				if (isActiveProfile(p, genAt)) {
 					aPlayers++;

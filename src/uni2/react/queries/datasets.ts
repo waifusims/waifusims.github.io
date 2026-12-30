@@ -1,17 +1,20 @@
 import {
+	characterIdFrom,
 	characterIdFromGameId,
 	type CharacterId,
 } from "#src/uni2/domain/models/character";
 import type {
 	ActiveSummary,
 	ActivityMap,
-	AggregateCharacter,
 	AggregatesData,
+	CharacterMatchupCell,
+	CharacterMatchupMap,
 	IrCharacterBoard,
 	IrHistogram,
 	IrPlayer,
 	IrProfile,
 	LeaderboardsData,
+	ProfileCharacterStats,
 	ProfilesData,
 	RipData,
 	RipPlayerEntry,
@@ -26,10 +29,31 @@ export type RawIrCharacterBoard = Omit<IrCharacterBoard, "id" | "rows"> & {
 	rows: RawIrPlayer[];
 };
 
-export type RawIrProfile = Omit<IrProfile, "cm" | "cw"> & {
+export interface RawProfileCharacterStats {
+	games?: number;
+	matches?: number;
+	wins?: number;
+}
+
+export interface RawIrProfile {
+	updated?: number;
+	u?: number;
+	last_game?: number[];
+	m?: number[];
+	games?: number;
+	matches?: number;
+	wins?: number;
+	characters?: Record<string, RawProfileCharacterStats>;
 	cm?: Record<string, number>;
 	cw?: Record<string, number>;
-};
+}
+
+export interface RawMatchupCell {
+	games?: number;
+	wins?: number;
+}
+
+export type RawMatchupMap = Record<string, Record<string, RawMatchupCell>>;
 
 export type RawIrHistogram = Omit<IrHistogram, "chars"> & {
 	chars: Record<string, number[]>;
@@ -79,8 +103,24 @@ export type RawProfilesData = Omit<
 	active_histogram?: RawIrHistogram;
 };
 
-export type RawAggregatesData = Omit<AggregatesData, "characters"> & {
-	characters: (Omit<AggregateCharacter, "id"> & { id: number })[];
+export interface RawAggregateCharacter {
+	id: string | number;
+	name: string;
+	players: number;
+	ir: number;
+	matches?: number;
+	games?: number;
+	wins?: number;
+	games_ir?: number;
+	ir_wins?: number;
+}
+
+export type RawAggregatesData = Omit<
+	AggregatesData,
+	"characters" | "matchups"
+> & {
+	characters: RawAggregateCharacter[];
+	matchups?: RawMatchupMap;
 };
 
 function characterId(gameId: number | null | undefined): CharacterId | null {
@@ -93,10 +133,73 @@ function characterIdRecord<T>(
 ): Partial<Record<CharacterId, T>> {
 	const out: Partial<Record<CharacterId, T>> = {};
 	for (const [key, value] of Object.entries(raw)) {
-		const id = characterIdFromGameId(key);
+		const id = characterIdFrom(key);
 		if (id !== undefined) out[id] = value;
 	}
 	return out;
+}
+
+function translateMatchupMap(
+	raw: RawMatchupMap | undefined,
+): CharacterMatchupMap {
+	const out: CharacterMatchupMap = {};
+	for (const [ownKey, opponents] of Object.entries(raw ?? {})) {
+		const own = characterIdFrom(ownKey);
+		if (own === undefined || !opponents || typeof opponents !== "object")
+			continue;
+		const row: Partial<Record<CharacterId, CharacterMatchupCell>> = {};
+		for (const [oppKey, rawCell] of Object.entries(opponents)) {
+			const opp = characterIdFrom(oppKey);
+			if (opp === undefined || !rawCell) continue;
+			const games = Number(rawCell.games ?? 0);
+			const wins = Number(rawCell.wins ?? 0);
+			if (games > 0 || wins > 0) row[opp] = { games, wins };
+		}
+		if (Object.keys(row).length > 0) out[own] = row;
+	}
+	return out;
+}
+
+function translateProfile(raw: RawIrProfile): IrProfile {
+	let characters: Partial<Record<CharacterId, ProfileCharacterStats>> | undefined;
+	if (raw.characters) {
+		characters = {};
+		for (const [key, cell] of Object.entries(raw.characters)) {
+			const id = characterIdFrom(key);
+			if (id === undefined || !cell) continue;
+			const games = Number(cell.games ?? cell.matches ?? 0);
+			const wins = Number(cell.wins ?? 0);
+			if (games > 0 || wins > 0) characters[id] = { games, wins };
+		}
+	} else if (raw.cm || raw.cw) {
+		const merged = new Map<string, ProfileCharacterStats>();
+		for (const [key, value] of Object.entries(raw.cm ?? {})) {
+			merged.set(key, {
+				games: Number(value ?? 0),
+				wins: merged.get(key)?.wins ?? 0,
+			});
+		}
+		for (const [key, value] of Object.entries(raw.cw ?? {})) {
+			const prev = merged.get(key);
+			merged.set(key, {
+				games: prev?.games ?? 0,
+				wins: Number(value ?? 0),
+			});
+		}
+		characters = {};
+		for (const [key, cell] of merged) {
+			const id = characterIdFrom(key);
+			if (id === undefined) continue;
+			if (cell.games > 0 || cell.wins > 0) characters[id] = cell;
+		}
+	}
+	return {
+		updated: raw.updated ?? raw.u ?? 0,
+		last_game: raw.last_game ?? raw.m,
+		games: raw.games ?? raw.matches,
+		wins: raw.wins,
+		characters,
+	};
 }
 
 function translatePlayer(raw: RawIrPlayer): IrPlayer {
@@ -172,11 +275,7 @@ export function translateProfiles(raw: RawProfilesData): ProfilesData {
 		? Object.fromEntries(
 				Object.entries(raw.profiles).map(([sid, p]) => [
 					sid,
-					{
-						...p,
-						cm: p.cm === undefined ? undefined : characterIdRecord(p.cm),
-						cw: p.cw === undefined ? undefined : characterIdRecord(p.cw),
-					},
+					translateProfile(p),
 				]),
 			)
 		: undefined;
@@ -198,8 +297,18 @@ export function translateAggregates(raw: RawAggregatesData): AggregatesData {
 	return {
 		...raw,
 		characters: raw.characters.flatMap((c) => {
-			const id = characterIdFromGameId(c.id);
-			return id === undefined ? [] : [{ ...c, id }];
+			const id = characterIdFrom(c.id);
+			if (id === undefined) return [];
+			const { matches, games, wins, ...rest } = c;
+			return [
+				{
+					...rest,
+					id,
+					games: games ?? matches,
+					wins,
+				},
+			];
 		}),
+		matchups: translateMatchupMap(raw.matchups),
 	};
 }

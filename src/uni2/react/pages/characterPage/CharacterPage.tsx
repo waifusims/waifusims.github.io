@@ -141,8 +141,8 @@ export function CharacterPage({ characterId }: { characterId: CharacterId }) {
 		);
 	}
 
-	const winrate = aggregate?.matches
-		? formatPercentage(aggregate.wins ?? 0, aggregate.matches)
+	const winrate = aggregate?.games
+		? formatPercentage(aggregate.wins ?? 0, aggregate.games)
 		: "-";
 
 	const charActiveUsage = activeUsage?.byCharacter[characterId];
@@ -151,7 +151,7 @@ export function CharacterPage({ characterId }: { characterId: CharacterId }) {
 		: (aggregate?.players ?? 0);
 	const shownMatches = activeOnly
 		? (charActiveUsage?.matches ?? 0)
-		: (aggregate?.matches ?? 0);
+		: (aggregate?.games ?? 0);
 	const shownWinrate = activeOnly
 		? charActiveUsage?.matches
 			? formatPercentage(charActiveUsage.wins ?? 0, charActiveUsage.matches)

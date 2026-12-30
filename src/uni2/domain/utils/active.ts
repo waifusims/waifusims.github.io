@@ -28,7 +28,7 @@ export function isActiveProfile(
 	profile: IrProfile | undefined,
 	generatedAt: number,
 ): boolean {
-	const epoch = matchEpoch(profile?.m);
+	const epoch = matchEpoch(profile?.last_game);
 	return epoch !== null && generatedAt - epoch <= ACTIVE_WINDOW;
 }
 
@@ -58,28 +58,28 @@ export function deriveActiveUsage(
 	};
 	for (const profile of Object.values(profiles)) {
 		if (!isActiveProfile(profile, generatedAt)) continue;
-		const cm = profile.cm;
-		if (!cm) continue;
+		const characters = profile.characters;
+		if (!characters) continue;
 		let best = 0;
-		for (const [, matches] of characterEntries(cm)) {
-			if (matches > best) best = matches;
+		for (const [, cell] of characterEntries(characters)) {
+			if (cell.games > best) best = cell.games;
 		}
-		for (const [cid, matches] of characterEntries(cm)) {
-			if (!matches || matches <= 0) continue;
+		for (const [cid, cell] of characterEntries(characters)) {
+			if (cell.games <= 0) continue;
 			const entry = usage.byCharacter[cid] ?? {
 				players: 0,
 				matches: 0,
 				wins: 0,
 			};
 			entry.players += 1;
-			entry.matches += matches;
-			entry.wins += profile.cw?.[cid] ?? 0;
+			entry.matches += cell.games;
+			entry.wins += cell.wins;
 			usage.byCharacter[cid] = entry;
 			usage.totalRankings += 1;
 		}
 		if (best > 0) {
-			for (const [cid, matches] of characterEntries(cm)) {
-				if (matches === best) {
+			for (const [cid, cell] of characterEntries(characters)) {
+				if (cell.games === best) {
 					usage.mains[cid] = (usage.mains[cid] ?? 0) + 1;
 				}
 			}
